@@ -1,0 +1,182 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { updateStudentPhone } from '../db/queries';
+import { auth } from '../lib/firebase';
+import { UserRole } from '../types/database';
+import {
+  AuthSession,
+  completeStudentOnboarding,
+  loadStoredSession,
+  resolveAndSyncGoogleAccount,
+  saveStoredSession,
+  signInAsDevRole,
+  signInWithGoogleOAuth,
+  signOutTrainify,
+} from './googleAuth';
+
+interface AuthContextValue {
+  session: AuthSession | null;
+  loading: boolean;
+  loginWithGoogle: () => Promise<AuthSession>;
+  loginAsDevRole: (role: UserRole) => Promise<AuthSession>;
+  completeStudentProfile: (updates: {
+    fullName: string;
+    whatsappNumber: string;
+    faculty: string;
+  }) => Promise<AuthSession>;
+  saveProfileDetails: (
+    updates: {
+      fullName: string;
+      whatsappNumber: string;
+      faculty: string;
+    },
+    overrideSession?: AuthSession
+  ) => Promise<AuthSession>;
+  updateWhatsappPhone: (whatsappNumber: string) => Promise<string>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState<AuthSession | null>(() =>
+    loadStoredSession()
+  );
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser && firebaseUser.email) {
+        const stored = loadStoredSession();
+        if (stored?.authMode === 'google_firebase' && stored.user.uid === firebaseUser.uid) {
+          setSession(stored);
+          return;
+        }
+        try {
+          const synced = await resolveAndSyncGoogleAccount({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName,
+            authMode: 'google_firebase',
+          });
+          setSession(synced);
+        } catch (err) {
+          console.error('Failed to sync authenticated Firebase user:', err);
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const loginWithGoogle = async (): Promise<AuthSession> => {
+    setLoading(true);
+    try {
+      const nextSession = await signInWithGoogleOAuth();
+      setSession(nextSession);
+      return nextSession;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginAsDevRole = async (role: UserRole): Promise<AuthSession> => {
+    setLoading(true);
+    try {
+      const nextSession = await signInAsDevRole(role);
+      setSession(nextSession);
+      return nextSession;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const completeStudentProfile = async (updates: {
+    fullName: string;
+    whatsappNumber: string;
+    faculty: string;
+  }): Promise<AuthSession> => {
+    if (!session) {
+      throw new Error('لا توجد جلسة نشطة لاستكمال البيانات.');
+    }
+    setLoading(true);
+    try {
+      const nextSession = await completeStudentOnboarding(session, updates);
+      setSession(nextSession);
+      saveStoredSession(nextSession);
+      return nextSession;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveProfileDetails = async (
+    updates: {
+      fullName: string;
+      whatsappNumber: string;
+      faculty: string;
+    },
+    overrideSession?: AuthSession
+  ): Promise<AuthSession> => {
+    const targetSession = overrideSession ?? session;
+    if (!targetSession) {
+      throw new Error('يرجى تسجيل الدخول أولاً لحفظ البيانات.');
+    }
+    const nextSession = await completeStudentOnboarding(targetSession, updates);
+    setSession(nextSession);
+    saveStoredSession(nextSession);
+    return nextSession;
+  };
+
+  const updateWhatsappPhone = async (whatsappNumber: string): Promise<string> => {
+    if (!session) {
+      throw new Error('يرجى تسجيل الدخول أولاً.');
+    }
+    const { phone } = await updateStudentPhone(session.user.uid, whatsappNumber);
+    const nextSession: AuthSession = {
+      ...session,
+      user: {
+        ...session.user,
+        whatsappNumber: phone,
+      },
+    };
+    setSession(nextSession);
+    saveStoredSession(nextSession);
+    return phone;
+  };
+
+  const logout = async (): Promise<void> => {
+    setLoading(true);
+    try {
+      await signOutTrainify();
+      setSession(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        session,
+        loading,
+        loginWithGoogle,
+        loginAsDevRole,
+        completeStudentProfile,
+        saveProfileDetails,
+        updateWhatsappPhone,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside an AuthProvider');
+  }
+  return ctx;
+}

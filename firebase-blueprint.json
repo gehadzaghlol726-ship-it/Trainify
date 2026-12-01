@@ -1,0 +1,676 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and role record with isolated PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Authentication UID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Full display name in Arabic or English."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180,
+          "description": "User email address."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "WhatsApp contact number for follow-up."
+        },
+        "faculty": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Student faculty or academic department."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "instructor", "support", "hse", "student"],
+          "description": "System role for RBAC enforcement."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Committee title such as رئيس اللجنة or طالب."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether account is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "fullName", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "CommitteeMember": {
+      "title": "CommitteeMember",
+      "description": "Non-PII directory record for Training and Development Committee leadership, instructors, support, and HSE.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "instructor", "support", "hse"]
+        },
+        "roleTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "fullName", "role", "roleTitle", "department", "isActive", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Public course or workshop catalog entry without sensitive WhatsApp links or admin metrics.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["course", "workshop"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "enum": ["كورس", "ورشة عمل"]
+        },
+        "statusType": {
+          "type": "string",
+          "enum": ["open", "ongoing", "upcoming", "completed"]
+        },
+        "statusLabel": {
+          "type": "string",
+          "enum": ["متاح للتسجيل", "جاري التنفيذ", "قريباً", "مكتمل"]
+        },
+        "lecturesStatus": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "totalLectures": {
+          "type": "integer"
+        },
+        "completedLectures": {
+          "type": "integer"
+        },
+        "remainingLectures": {
+          "type": "integer"
+        },
+        "remainingInfo": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "instructors": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "instructorRoleLabel": {
+          "type": "string",
+          "enum": ["المحاضر", "المحاضرون"]
+        },
+        "instructorIds": {
+          "type": "array",
+          "description": "Bounded array of committee member IDs (max 10)."
+        },
+        "schedule": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "track": {
+          "type": "string",
+          "enum": ["tech", "engineering", "office", "safety"]
+        },
+        "trackLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "imageAlt": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "coverTheme": {
+          "type": "string",
+          "enum": ["blue", "navy", "purple", "emerald", "gold", "indigo", "amber"]
+        },
+        "iconName": {
+          "type": "string",
+          "enum": ["code", "car", "cpu", "monitor", "brain", "zap", "shield"]
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Bounded list of learning outcomes (max 12)."
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "categoryLabel",
+        "statusType",
+        "statusLabel",
+        "lecturesStatus",
+        "totalLectures",
+        "completedLectures",
+        "remainingLectures",
+        "instructors",
+        "instructorRoleLabel",
+        "instructorIds",
+        "schedule",
+        "description",
+        "track",
+        "trackLabel",
+        "imageUrl",
+        "imageAlt",
+        "coverTheme",
+        "iconName",
+        "highlights",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoursePrivate": {
+      "title": "CoursePrivate",
+      "description": "Protected WhatsApp group link and coordinator notes, accessible only to approved students, support, or admins.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "whatsappGroupLink": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["courseId", "whatsappGroupLink", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student registration request and approval status per course (deterministic ID: {studentUid}_{courseId}).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 260
+        },
+        "courseId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "studentUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "whatsappStatus": {
+          "type": "string",
+          "enum": ["not_joined", "link_sent", "added_to_group"]
+        },
+        "whatsappUpdatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "studentUid",
+        "studentName",
+        "studentEmail",
+        "whatsappNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Session attendance tracking recorded by instructors or committee admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 260
+        },
+        "courseId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "studentUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "sessionNumber": {
+          "type": "integer"
+        },
+        "sessionDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["present", "absent", "excused"]
+        },
+        "recordedByUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "studentUid",
+        "sessionNumber",
+        "sessionDate",
+        "status",
+        "recordedByUid",
+        "createdAt"
+      ]
+    },
+    "LectureSession": {
+      "title": "LectureSession",
+      "description": "Per-lecture execution state (scheduled, active, or cancelled by instructor/admin) to gate attendance tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 260
+        },
+        "courseId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "sessionNumber": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "active", "cancelled"]
+        },
+        "sessionDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "cancelReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedByUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "sessionNumber",
+        "status",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Issued completion certificate record linked to a student and course.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 260
+        },
+        "courseId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "studentUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "certificateCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 900000
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "fileMimeType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "gradeNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "issuedByUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "issuedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "studentUid",
+        "certificateCode",
+        "fileUrl",
+        "issuedByUid",
+        "issuedAt",
+        "createdAt"
+      ]
+    },
+    "CommitteeTask": {
+      "title": "CommitteeTask",
+      "description": "Internal committee tasks strictly isolated from student access.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "assignedToUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdByUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["todo", "in_progress", "done"]
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "assignedToUid",
+        "createdByUid",
+        "priority",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberEvaluation": {
+      "title": "MemberEvaluation",
+      "description": "Internal performance evaluations strictly restricted to committee admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "memberUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "evaluatorUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "score": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "memberUid",
+        "evaluatorUid",
+        "score",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles with isolated PII and RBAC role."
+    },
+    "/committee_members/{memberId}": {
+      "schema": { "$ref": "#/entities/CommitteeMember" },
+      "description": "Non-PII directory of committee leadership, instructors, support, and HSE."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Public training courses and workshops catalog."
+    },
+    "/course_private/{courseId}": {
+      "schema": { "$ref": "#/entities/CoursePrivate" },
+      "description": "Protected WhatsApp links and coordinator notes, gated by approved enrollment or admin/support role."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Student enrollment requests with deterministic ID {studentUid}_{courseId}."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Attendance logs per session."
+    },
+    "/lecture_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LectureSession" },
+      "description": "Lecture activation and instructor cancellation states per course session."
+    },
+    "/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/CertificateRecord" },
+      "description": "Issued completion certificates."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CommitteeTask" },
+      "description": "Internal committee tasks isolated from students."
+    },
+    "/evaluations/{evaluationId}": {
+      "schema": { "$ref": "#/entities/MemberEvaluation" },
+      "description": "Internal admin-only committee performance evaluations."
+    }
+  }
+}

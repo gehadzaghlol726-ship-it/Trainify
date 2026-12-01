@@ -1,0 +1,6 @@
+{
+  "name": "Trainify",
+  "description": "منصة إدارة التدريب والتطوير التابعة للجنة التدريب والتطوير — رحلتك التدريبية في مكان واحد: تعلّم • تطوّر • أنجز.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
