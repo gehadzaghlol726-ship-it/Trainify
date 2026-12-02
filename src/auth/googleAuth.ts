@@ -11,6 +11,7 @@ import {
   findUserByEmail,
   getCommitteeDirectory,
   getLocalCommitteeMembersSync,
+  getStaffInviteByEmail,
   persistUserProfileDetails,
   upsertGoogleUser,
 } from '../db/queries';
@@ -287,8 +288,9 @@ export async function resolveAndSyncGoogleAccount(params: {
   const existingUser = await findUserByEmail(normalizedEmail, params.uid);
   const uidSaved = readUidSavedProfile(params.uid);
   const lastVerified = readLastVerifiedForm();
+  const staffInvite = await getStaffInviteByEmail(normalizedEmail);
   let committeeMatch = matchCommitteeMemberByEmail(normalizedEmail);
-  if (!committeeMatch) {
+  if (!staffInvite && !committeeMatch) {
     try {
       const remoteRoster = await getCommitteeDirectory(false);
       const matched = remoteRoster.find(
@@ -309,7 +311,10 @@ export async function resolveAndSyncGoogleAccount(params: {
   }
 
   const resolvedRole: UserRole =
-    existingUser?.role ?? committeeMatch?.role ?? 'student';
+    staffInvite?.role ??
+    committeeMatch?.role ??
+    existingUser?.role ??
+    'student';
   const resolvedName =
     existingUser?.fullName ||
     uidSaved?.fullName ||
@@ -328,8 +333,9 @@ export async function resolveAndSyncGoogleAccount(params: {
     lastVerified?.faculty ||
     undefined;
   const resolvedTitle =
-    existingUser?.title ||
+    staffInvite?.roleTitle ||
     committeeMatch?.title ||
+    existingUser?.title ||
     (resolvedRole === 'student' ? 'طالب متدرب' : undefined);
 
   const { profile, persisted } = await upsertGoogleUser({

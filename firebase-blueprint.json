@@ -629,6 +629,52 @@
         "score",
         "createdAt"
       ]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Admin-issued role assignment keyed by sanitized lowercase email so added committee members receive real Firestore RBAC privileges on sign-in.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 260
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "instructor", "support", "hse"]
+        },
+        "roleTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "grantedByUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "role",
+        "roleTitle",
+        "isActive",
+        "grantedByUid",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -671,6 +717,10 @@
     "/evaluations/{evaluationId}": {
       "schema": { "$ref": "#/entities/MemberEvaluation" },
       "description": "Internal admin-only committee performance evaluations."
+    },
+    "/staff_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Admin-issued role grants per email address for seamless staff/admin onboarding from the team management page."
     }
   }
 }

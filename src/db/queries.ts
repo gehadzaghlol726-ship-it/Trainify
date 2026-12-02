@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentReference,
   getDoc,
   getDocs,
   query,
@@ -10,6 +11,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
@@ -44,13 +46,65 @@ import {
   SEED_COMMITTEE_MEMBERS,
   SEED_COURSE_PRIVATE_RECORDS,
   SEED_COURSE_RECORDS,
-  SEED_SAMPLE_ATTENDANCE,
-  SEED_SAMPLE_CERTIFICATES,
-  SEED_SAMPLE_ENROLLMENTS,
-  SEED_SAMPLE_EVALUATIONS,
-  SEED_SAMPLE_TASKS,
 } from './seedData';
 import { writeUidSavedProfile } from '../utils/savedRegistrationProfile';
+
+const CLEAN_SLATE_PURGE_KEY = 'trainify_clean_slate_v2';
+let samplePurgeChecked = false;
+
+function clearStudentAndSampleLocalStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const exactKeys = [
+      'trainify_sample_enrollments_v1',
+      'trainify_enrollment_overrides_v1',
+      'trainify_attendance_records_v1',
+      'trainify_certificates_v1',
+      'trainify_certificates_deleted_v1',
+      'trainify_committee_tasks_v1',
+      'trainify_committee_tasks_deleted_v1',
+      'trainify_member_evaluations_v1',
+      'trainify_lecture_sessions_v1',
+      'trainify_last_verified_form_v1',
+    ];
+    for (const key of exactKeys) {
+      window.localStorage.removeItem(key);
+    }
+
+    const prefixKeys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (
+        key &&
+        (key.startsWith('trainify_student_enrollments_') ||
+          key.startsWith('trainify_saved_profile_'))
+      ) {
+        prefixKeys.push(key);
+      }
+    }
+    for (const key of prefixKeys) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage cleanup errors safely
+  }
+}
+
+function ensureSampleDataPurgedOnce(): void {
+  if (samplePurgeChecked || typeof window === 'undefined') return;
+  samplePurgeChecked = true;
+  try {
+    if (!window.localStorage.getItem(CLEAN_SLATE_PURGE_KEY)) {
+      clearStudentAndSampleLocalStorage();
+      window.localStorage.setItem(
+        CLEAN_SLATE_PURGE_KEY,
+        new Date().toISOString()
+      );
+    }
+  } catch {
+    // Ignore storage issues safely
+  }
+}
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -68,36 +122,8 @@ function getLocalEnrollmentsKey(uid: string): string {
   return `trainify_student_enrollments_${uid}`;
 }
 
-function getInitialSampleEnrollments(user: Pick<UserProfile, 'uid' | 'fullName' | 'email' | 'whatsappNumber'>): EnrollmentRecord[] {
-  const nowIso = new Date().toISOString();
-  return [
-    {
-      id: `${user.uid}_frontend`,
-      courseId: 'frontend',
-      studentUid: user.uid,
-      studentName: user.fullName,
-      studentEmail: user.email,
-      whatsappNumber: user.whatsappNumber || '01012345678',
-      status: 'approved',
-      reviewedByUid: 'admin-abdelrahman',
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: `${user.uid}_icdl`,
-      courseId: 'icdl',
-      studentUid: user.uid,
-      studentName: user.fullName,
-      studentEmail: user.email,
-      whatsappNumber: user.whatsappNumber || '01012345678',
-      status: 'pending',
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-  ];
-}
-
 function readLocalEnrollments(uid: string): EnrollmentRecord[] | null {
+  ensureSampleDataPurgedOnce();
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(getLocalEnrollmentsKey(uid));
@@ -1182,6 +1208,58 @@ export async function saveCommitteeMember(
           createdAt: serverTimestamp(),
         });
       }
+
+      const isValidInviteId = (val: string) => /^[a-zA-Z0-9_-]{3,260}$/.test(val);
+
+      // Deactivate previous email's invite if the admin changed this member's email
+      const previousEmail = existing?.email?.trim().toLowerCase();
+      if (previousEmail && previousEmail !== cleanEmail) {
+        const prevInviteId = toStaffInviteId(previousEmail);
+        if (isValidInviteId(prevInviteId)) {
+          try {
+            await updateDoc(doc(db, 'staff_invites', prevInviteId), {
+              isActive: false,
+              grantedByUid: auth.currentUser.uid,
+              updatedAt: serverTimestamp(),
+            });
+          } catch {
+            // Ignore if previous invite didn't exist
+          }
+        }
+      }
+
+      // Persist Firestore role grant for this email so sign-in elevates real DB permissions
+      if (cleanEmail) {
+        const inviteId = toStaffInviteId(cleanEmail);
+        if (isValidInviteId(inviteId)) {
+          await setDoc(doc(db, 'staff_invites', inviteId), {
+            id: inviteId,
+            email: cleanEmail,
+            role: input.role,
+            roleTitle: cleanRoleTitle,
+            isActive: nextMember.isActive,
+            grantedByUid: auth.currentUser.uid,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        // Also update any existing signed-in user document immediately
+        try {
+          const userSnap = await getDocs(
+            query(collection(db, 'users'), where('email', '==', cleanEmail))
+          );
+          for (const userDoc of userSnap.docs) {
+            await updateDoc(doc(db, 'users', userDoc.id), {
+              role: nextMember.isActive ? input.role : 'student',
+              title: nextMember.isActive ? cleanRoleTitle : 'طالب متدرب',
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch (userSyncError) {
+          console.warn('Could not sync existing user role doc:', userSyncError);
+        }
+      }
+
       persistedToDb = true;
     } catch (error) {
       console.warn('Could not persist committee member to Firestore, keeping synced local list:', error);
@@ -1190,6 +1268,44 @@ export async function saveCommitteeMember(
 
   const members = await getCommitteeDirectory(true);
   return { member: nextMember, members, persistedToDb };
+}
+
+export function toStaffInviteId(email: string): string {
+  return email
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_')
+    .slice(0, 260);
+}
+
+export async function getStaffInviteByEmail(email: string): Promise<{
+  role: Exclude<UserRole, 'student'>;
+  roleTitle: string;
+} | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !auth.currentUser) return null;
+  const inviteId = toStaffInviteId(normalized);
+  if (!inviteId) return null;
+
+  try {
+    const snap = await getDoc(doc(db, 'staff_invites', inviteId));
+    if (!snap.exists()) return null;
+    const data = snap.data() as {
+      email?: string;
+      role?: Exclude<UserRole, 'student'>;
+      roleTitle?: string;
+      isActive?: boolean;
+    };
+    if (!data.isActive || data.email?.toLowerCase() !== normalized || !data.role) {
+      return null;
+    }
+    return {
+      role: data.role,
+      roleTitle: data.roleTitle || '',
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -1424,35 +1540,15 @@ interface EnrollmentSyncOverride {
 }
 
 function readSampleEnrollmentsStore(): EnrollmentRecord[] {
-  if (typeof window === 'undefined') return SEED_SAMPLE_ENROLLMENTS;
+  ensureSampleDataPurgedOnce();
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(SAMPLE_ENROLLMENTS_KEY);
-    if (!raw) {
-      window.localStorage.setItem(
-        SAMPLE_ENROLLMENTS_KEY,
-        JSON.stringify(SEED_SAMPLE_ENROLLMENTS)
-      );
-      return SEED_SAMPLE_ENROLLMENTS;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return SEED_SAMPLE_ENROLLMENTS;
-
-    const existingList = parsed as EnrollmentRecord[];
-    const existingIds = new Set(existingList.map((e) => e.id));
-    const missingSeeds = SEED_SAMPLE_ENROLLMENTS.filter(
-      (seed) => !existingIds.has(seed.id)
-    );
-    if (missingSeeds.length > 0) {
-      const merged = [...existingList, ...missingSeeds];
-      window.localStorage.setItem(
-        SAMPLE_ENROLLMENTS_KEY,
-        JSON.stringify(merged)
-      );
-      return merged;
-    }
-    return existingList;
+    return Array.isArray(parsed) ? (parsed as EnrollmentRecord[]) : [];
   } catch {
-    return SEED_SAMPLE_ENROLLMENTS;
+    return [];
   }
 }
 
@@ -1587,16 +1683,7 @@ export async function getStudentEnrollments(
   const overrides = readEnrollmentOverrides();
   const localList = readLocalEnrollments(studentUid);
   if (localList === null && remoteList.length === 0) {
-    const seeded = getInitialSampleEnrollments(
-      userHint ?? {
-        uid: studentUid,
-        fullName: 'طالب Trainify',
-        email: 'student@trainify.committee',
-        whatsappNumber: '01012345678',
-      }
-    ).map((item) => applySyncOverride(item, overrides));
-    writeLocalEnrollments(studentUid, seeded);
-    return seeded;
+    return [];
   }
 
   const byCourse = new Map<string, EnrollmentRecord>();
@@ -1905,6 +1992,7 @@ export interface StudentAttendanceSummary {
 }
 
 function readLocalLectureSessionsStore(): LectureSessionRecord[] {
+  ensureSampleDataPurgedOnce();
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_LECTURE_SESSIONS_KEY);
@@ -2130,32 +2218,15 @@ export async function updateLectureSessionStatus(
 }
 
 function readLocalAttendanceStore(): AttendanceRecord[] {
-  if (typeof window === 'undefined') return SEED_SAMPLE_ATTENDANCE;
+  ensureSampleDataPurgedOnce();
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_ATTENDANCE_KEY);
-    if (!raw) {
-      window.localStorage.setItem(
-        LOCAL_ATTENDANCE_KEY,
-        JSON.stringify(SEED_SAMPLE_ATTENDANCE)
-      );
-      return SEED_SAMPLE_ATTENDANCE;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return SEED_SAMPLE_ATTENDANCE;
-
-    const existingList = parsed as AttendanceRecord[];
-    const existingIds = new Set(existingList.map((item) => item.id));
-    const missingSeeds = SEED_SAMPLE_ATTENDANCE.filter(
-      (seed) => !existingIds.has(seed.id)
-    );
-    if (missingSeeds.length > 0) {
-      const merged = [...existingList, ...missingSeeds];
-      window.localStorage.setItem(LOCAL_ATTENDANCE_KEY, JSON.stringify(merged));
-      return merged;
-    }
-    return existingList;
+    return Array.isArray(parsed) ? (parsed as AttendanceRecord[]) : [];
   } catch {
-    return SEED_SAMPLE_ATTENDANCE;
+    return [];
   }
 }
 
@@ -2481,34 +2552,17 @@ function writeDeletedCertificateIds(ids: Set<string>): void {
 }
 
 function readLocalCertificatesStore(): CertificateRecord[] {
-  if (typeof window === 'undefined') return SEED_SAMPLE_CERTIFICATES;
+  ensureSampleDataPurgedOnce();
+  if (typeof window === 'undefined') return [];
   const deleted = readDeletedCertificateIds();
   try {
     const raw = window.localStorage.getItem(LOCAL_CERTIFICATES_KEY);
-    if (!raw) {
-      const initial = SEED_SAMPLE_CERTIFICATES.filter((c) => !deleted.has(c.id));
-      window.localStorage.setItem(LOCAL_CERTIFICATES_KEY, JSON.stringify(initial));
-      return initial;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) {
-      return SEED_SAMPLE_CERTIFICATES.filter((c) => !deleted.has(c.id));
-    }
-
-    const existingList = parsed as CertificateRecord[];
-    const existingIds = new Set(existingList.map((c) => c.id));
-    const missingSeeds = SEED_SAMPLE_CERTIFICATES.filter(
-      (seed) => !existingIds.has(seed.id) && !deleted.has(seed.id)
-    );
-    const combined =
-      missingSeeds.length > 0 ? [...existingList, ...missingSeeds] : existingList;
-    const filtered = combined.filter((c) => !deleted.has(c.id));
-    if (missingSeeds.length > 0) {
-      window.localStorage.setItem(LOCAL_CERTIFICATES_KEY, JSON.stringify(filtered));
-    }
-    return filtered;
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as CertificateRecord[]).filter((c) => !deleted.has(c.id));
   } catch {
-    return SEED_SAMPLE_CERTIFICATES.filter((c) => !deleted.has(c.id));
+    return [];
   }
 }
 
@@ -2813,33 +2867,17 @@ function writeDeletedTaskIds(ids: Set<string>): void {
 }
 
 function readLocalTasksStore(): CommitteeTaskRecord[] {
-  if (typeof window === 'undefined') return SEED_SAMPLE_TASKS;
+  ensureSampleDataPurgedOnce();
+  if (typeof window === 'undefined') return [];
   const deleted = readDeletedTaskIds();
   try {
     const raw = window.localStorage.getItem(LOCAL_TASKS_KEY);
-    if (!raw) {
-      const initial = SEED_SAMPLE_TASKS.filter((t) => !deleted.has(t.id));
-      window.localStorage.setItem(LOCAL_TASKS_KEY, JSON.stringify(initial));
-      return initial;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) {
-      return SEED_SAMPLE_TASKS.filter((t) => !deleted.has(t.id));
-    }
-    const existingList = parsed as CommitteeTaskRecord[];
-    const existingIds = new Set(existingList.map((t) => t.id));
-    const missingSeeds = SEED_SAMPLE_TASKS.filter(
-      (seed) => !existingIds.has(seed.id) && !deleted.has(seed.id)
-    );
-    const combined =
-      missingSeeds.length > 0 ? [...existingList, ...missingSeeds] : existingList;
-    const filtered = combined.filter((t) => !deleted.has(t.id));
-    if (missingSeeds.length > 0) {
-      window.localStorage.setItem(LOCAL_TASKS_KEY, JSON.stringify(filtered));
-    }
-    return filtered;
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as CommitteeTaskRecord[]).filter((t) => !deleted.has(t.id));
   } catch {
-    return SEED_SAMPLE_TASKS.filter((t) => !deleted.has(t.id));
+    return [];
   }
 }
 
@@ -3074,31 +3112,15 @@ export async function deleteCommitteeTask(
 }
 
 function readLocalEvaluationsStore(): MemberEvaluationRecord[] {
-  if (typeof window === 'undefined') return SEED_SAMPLE_EVALUATIONS;
+  ensureSampleDataPurgedOnce();
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_EVALUATIONS_KEY);
-    if (!raw) {
-      window.localStorage.setItem(
-        LOCAL_EVALUATIONS_KEY,
-        JSON.stringify(SEED_SAMPLE_EVALUATIONS)
-      );
-      return SEED_SAMPLE_EVALUATIONS;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return SEED_SAMPLE_EVALUATIONS;
-    const existingList = parsed as MemberEvaluationRecord[];
-    const existingIds = new Set(existingList.map((e) => e.id));
-    const missing = SEED_SAMPLE_EVALUATIONS.filter(
-      (seed) => !existingIds.has(seed.id)
-    );
-    if (missing.length > 0) {
-      const merged = [...existingList, ...missing];
-      window.localStorage.setItem(LOCAL_EVALUATIONS_KEY, JSON.stringify(merged));
-      return merged;
-    }
-    return existingList;
+    return Array.isArray(parsed) ? (parsed as MemberEvaluationRecord[]) : [];
   } catch {
-    return SEED_SAMPLE_EVALUATIONS;
+    return [];
   }
 }
 
@@ -3329,6 +3351,12 @@ export async function upsertGoogleUser(
       fullName: cleanName,
       updatedAt: serverTimestamp(),
     };
+    if (existingData.role !== input.role) {
+      updatePayload.role = input.role;
+    }
+    if (input.title && existingData.title !== input.title) {
+      updatePayload.title = input.title.trim().slice(0, 100);
+    }
     if (cleanWhatsapp !== undefined && cleanWhatsapp !== '') {
       updatePayload.whatsappNumber = cleanWhatsapp;
     }
@@ -3340,6 +3368,8 @@ export async function upsertGoogleUser(
 
     const mergedWhatsapp = cleanWhatsapp || existingData.whatsappNumber;
     const mergedFaculty = cleanFaculty || existingData.faculty;
+    const resolvedFinalRole = input.role || existingData.role;
+    const resolvedFinalTitle = input.title || existingData.title;
 
     writeUidSavedProfile(input.uid, {
       fullName: cleanName,
@@ -3354,13 +3384,13 @@ export async function upsertGoogleUser(
         uid: existingData.uid,
         fullName: cleanName,
         email: existingData.email || normalizedEmail,
-        role: existingData.role || input.role,
-        title: existingData.title || input.title,
+        role: resolvedFinalRole,
+        title: resolvedFinalTitle,
         whatsappNumber: mergedWhatsapp,
         faculty: mergedFaculty,
         isActive: existingData.isActive,
         profileCompleted: Boolean(
-          (existingData.role || input.role) !== 'student' ||
+          resolvedFinalRole !== 'student' ||
             (mergedWhatsapp && mergedFaculty)
         ),
       },
@@ -3436,6 +3466,110 @@ export async function getDashboardTotalRegistrationsCount(
 
   const all = await getAllEnrollments();
   return all.length;
+}
+
+export interface PurgeStudentsAndTestDataResult {
+  deletedEnrollments: number;
+  deletedAttendance: number;
+  deletedSessions: number;
+  deletedCertificates: number;
+  deletedTasks: number;
+  deletedEvaluations: number;
+  deletedStudents: number;
+  totalDeletedDocs: number;
+}
+
+async function deleteDocRefsInBatches(refs: DocumentReference[]): Promise<number> {
+  if (refs.length === 0) return 0;
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+    const chunk = refs.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const ref of chunk) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+  return refs.length;
+}
+
+/**
+ * Admin-only: Permanently deletes all registered students (`users` where role == 'student'),
+ * all `enrollments`, `attendance`, `lecture_sessions`, `certificates`, `tasks`, and `evaluations`
+ * from Firestore and clears all local student/sample caches, while preserving courses & committee staff.
+ */
+export async function purgeAllStudentsAndTestData(): Promise<PurgeStudentsAndTestDataResult> {
+  clearStudentAndSampleLocalStorage();
+
+  if (!auth.currentUser) {
+    throw new Error('يجب تسجيل الدخول بحساب الإدارة لحذف بيانات الطلاب من قاعدة البيانات.');
+  }
+  if (!auth.currentUser.emailVerified) {
+    throw new Error('يجب أن يكون البريد الإداري مؤكداً (أو الدخول بحساب جوجل الإدارة) لتنفيذ الحذف النهائي.');
+  }
+
+  try {
+    const [
+      enrollmentsSnap,
+      attendanceSnap,
+      sessionsSnap,
+      certificatesSnap,
+      tasksSnap,
+      evaluationsSnap,
+      studentUsersSnap,
+    ] = await Promise.all([
+      getDocs(collection(db, 'enrollments')),
+      getDocs(collection(db, 'attendance')),
+      getDocs(collection(db, 'lecture_sessions')),
+      getDocs(collection(db, 'certificates')),
+      getDocs(collection(db, 'tasks')),
+      getDocs(collection(db, 'evaluations')),
+      getDocs(query(collection(db, 'users'), where('role', '==', 'student'))),
+    ]);
+
+    const [
+      deletedEnrollments,
+      deletedAttendance,
+      deletedSessions,
+      deletedCertificates,
+      deletedTasks,
+      deletedEvaluations,
+      deletedStudents,
+    ] = await Promise.all([
+      deleteDocRefsInBatches(enrollmentsSnap.docs.map((d) => d.ref)),
+      deleteDocRefsInBatches(attendanceSnap.docs.map((d) => d.ref)),
+      deleteDocRefsInBatches(sessionsSnap.docs.map((d) => d.ref)),
+      deleteDocRefsInBatches(certificatesSnap.docs.map((d) => d.ref)),
+      deleteDocRefsInBatches(tasksSnap.docs.map((d) => d.ref)),
+      deleteDocRefsInBatches(evaluationsSnap.docs.map((d) => d.ref)),
+      deleteDocRefsInBatches(studentUsersSnap.docs.map((d) => d.ref)),
+    ]);
+
+    const totalDeletedDocs =
+      deletedEnrollments +
+      deletedAttendance +
+      deletedSessions +
+      deletedCertificates +
+      deletedTasks +
+      deletedEvaluations +
+      deletedStudents;
+
+    return {
+      deletedEnrollments,
+      deletedAttendance,
+      deletedSessions,
+      deletedCertificates,
+      deletedTasks,
+      deletedEvaluations,
+      deletedStudents,
+      totalDeletedDocs,
+    };
+  } catch (error) {
+    console.error('Failed to purge student and test data from Firestore:', error);
+    throw new Error(
+      'تعذر إتمام الحذف من قاعدة البيانات. تأكد من تسجيل الدخول بحساب الإدارة المفعل واتصالك بالإنترنت.'
+    );
+  }
 }
 
 

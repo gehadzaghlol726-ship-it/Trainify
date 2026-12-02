@@ -69,6 +69,22 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == uid;
     }
 
+    function currentEmailKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function hasValidStaffInviteForRole(targetRole, targetEmail) {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && targetRole in ['admin', 'instructor', 'support', 'hse']
+        && targetEmail is string
+        && targetEmail.lower() == request.auth.token.email.lower()
+        && exists(/databases/$(database)/documents/staff_invites/$(currentEmailKey()))
+        && get(/databases/$(database)/documents/staff_invites/$(currentEmailKey())).data.isActive == true
+        && get(/databases/$(database)/documents/staff_invites/$(currentEmailKey())).data.email.lower() == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/staff_invites/$(currentEmailKey())).data.role == targetRole;
+    }
+
     // ---------------------------------------------------------
     // Validation Blueprints (Anti-Update-Gap)
     // ---------------------------------------------------------
@@ -277,6 +293,22 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll([
+          'id', 'email', 'role', 'roleTitle', 'isActive', 'grantedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'role', 'roleTitle', 'isActive', 'grantedByUid', 'updatedAt'
+        ])
+        && isValidCompositeId(data.id)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.role in ['admin', 'instructor', 'support', 'hse']
+        && data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 120
+        && data.isActive is bool
+        && isValidId(data.grantedByUid)
+        && data.updatedAt is timestamp;
+    }
+
     // ---------------------------------------------------------
     // Collection Match Blocks (Every collection in blueprint)
     // ---------------------------------------------------------
@@ -292,13 +324,21 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          (isOwner(uid) && incoming().role == 'student' && incoming().isActive == true)
+          (
+            isOwner(uid)
+            && incoming().isActive == true
+            && (
+              incoming().role == 'student'
+              || hasValidStaffInviteForRole(incoming().role, incoming().email)
+            )
+          )
           || isAdmin()
         );
       allow update: if isValidId(uid)
         && isVerifiedUser()
         && isValidUserProfile(incoming())
         && incoming().uid == existing().uid
+        && incoming().email == existing().email
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -308,6 +348,12 @@ service cloud.firestore {
             && incoming().role == existing().role
             && incoming().isActive == existing().isActive
             && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsappNumber', 'faculty', 'updatedAt'])
+          )
+          || (
+            isOwner(uid)
+            && incoming().isActive == true
+            && hasValidStaffInviteForRole(incoming().role, incoming().email)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsappNumber', 'faculty', 'role', 'title', 'updatedAt'])
           )
         );
       allow delete: if isValidId(uid) && isAdmin();
@@ -544,6 +590,28 @@ service cloud.firestore {
         && incoming().memberUid == existing().memberUid
         && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(evaluationId) && isAdmin();
+    }
+
+    // 10. Admin-Granted Staff Role Invites (Keyed by sanitized lowercase email)
+    match /staff_invites/{inviteId} {
+      allow get: if isValidCompositeId(inviteId)
+        && isVerifiedUser()
+        && (isAdmin() || inviteId == currentEmailKey());
+      allow list: if isAdmin();
+      allow create: if isValidCompositeId(inviteId)
+        && isAdmin()
+        && isValidStaffInvite(incoming())
+        && incoming().id == inviteId
+        && incoming().grantedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidCompositeId(inviteId)
+        && isAdmin()
+        && isValidStaffInvite(incoming())
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().grantedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidCompositeId(inviteId) && isAdmin();
     }
   }
 }

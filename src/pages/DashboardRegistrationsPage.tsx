@@ -5,12 +5,14 @@ import {
   Clock,
   Copy,
   Search,
+  Trash2,
   Users,
   XCircle,
 } from 'lucide-react';
 import { StaffDashboardRole } from '../auth/rolePermissions';
 import {
   getAllEnrollments,
+  purgeAllStudentsAndTestData,
   updateEnrollmentStatus,
   updateWhatsAppStatus,
 } from '../db/queries';
@@ -116,6 +118,8 @@ export function DashboardRegistrationsPage({
   const [whatsappFilter, setWhatsappFilter] = useState<WhatsAppFilter>('all');
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false);
+  const [purging, setPurging] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -276,10 +280,34 @@ export function DashboardRegistrationsPage({
     }
   };
 
+  const handlePurgeAllStudents = async () => {
+    if (!isAdmin || purging) return;
+    setPurging(true);
+    try {
+      const res = await purgeAllStudentsAndTestData();
+      setEnrollments([]);
+      onEnrollmentsChanged([]);
+      setConfirmPurgeOpen(false);
+      onNotify(
+        res.totalDeletedDocs > 0
+          ? `تم مسح ${res.totalDeletedDocs} سجل نهائياً (${res.deletedStudents} حساب طالب و${res.deletedEnrollments} طلب التحاق).`
+          : 'تم تصفير الذاكرة المحلية والتأكد من عدم وجود أي طلاب أو بيانات افتراضية في قاعدة البيانات.'
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'تعذر مسح بيانات الطلاب من قاعدة البيانات.'
+      );
+    } finally {
+      setPurging(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Clean Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-0.5">
           <h1 className="text-xl font-extrabold text-[#14213D]">
             {isAdmin ? 'طلبات التسجيل والواتساب' : 'متابعة الطلاب والواتساب'}
@@ -290,7 +318,58 @@ export function DashboardRegistrationsPage({
               : `${metrics.approved} طالب مقبول · ${metrics.addedToGroup} تمت إضافتهم للجروبات`}
           </p>
         </div>
+
+        {isAdmin && (
+          <button
+            type="button"
+            disabled={purging}
+            onClick={() => setConfirmPurgeOpen((prev) => !prev)}
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+          >
+            <Trash2 size={14} aria-hidden="true" />
+            <span>تصفير بيانات الطلاب</span>
+          </button>
+        )}
       </div>
+
+      {isAdmin && confirmPurgeOpen && (
+        <div
+          role="alertdialog"
+          aria-labelledby="purge-students-title"
+          className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <p
+              id="purge-students-title"
+              className="text-sm font-extrabold text-rose-900"
+            >
+              تأكيد المسح النهائي لجميع الطلاب والبيانات التجريبية
+            </p>
+            <p className="text-xs text-rose-800 leading-relaxed">
+              سيتم حذف جميع حسابات الطلاب المسجلين وطلبات الالتحاق وسجلات الحضور والشهادات والمهام والتقييمات نهائياً من قاعدة البيانات، مع الحفاظ على الكورسات وأعضاء اللجنة.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={purging}
+              onClick={handlePurgeAllStudents}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span>{purging ? 'جاري المسح...' : 'تأكيد المسح النهائي'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={purging}
+              onClick={() => setConfirmPurgeOpen(false)}
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filters Toolbar */}
       <div className="bg-white rounded-xl border border-slate-200 p-3.5">

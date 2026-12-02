@@ -515,6 +515,10 @@ export function DashboardTeamPage({
                   placeholder="member@gmail.com"
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
                 />
+                <p className="text-[11px] text-slate-500">
+                  بإضافة البريد واختيار «الإدارة العليا» يحصل صاحبه على صلاحيات
+                  الأدمن تلقائياً فور تسجيل الدخول بحساب جوجل.
+                </p>
               </div>
 
               <div className="space-y-1.5">
