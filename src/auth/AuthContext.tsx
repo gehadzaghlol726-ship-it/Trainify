@@ -5,6 +5,7 @@ import { auth } from '../lib/firebase';
 import { UserRole } from '../types/database';
 import {
   AuthSession,
+  completeGoogleRedirectSignIn,
   completeStudentOnboarding,
   loadStoredSession,
   resolveAndSyncGoogleAccount,
@@ -45,11 +46,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    void completeGoogleRedirectSignIn().then((redirectSession) => {
+      if (active && redirectSession) {
+        setSession(redirectSession);
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser && firebaseUser.email) {
         const stored = loadStoredSession();
         if (stored?.authMode === 'google_firebase' && stored.user.uid === firebaseUser.uid) {
-          setSession(stored);
+          if (active) setSession(stored);
           return;
         }
         try {
@@ -59,14 +67,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             displayName: firebaseUser.displayName,
             authMode: 'google_firebase',
           });
-          setSession(synced);
+          if (active) setSession(synced);
         } catch (err) {
           console.error('Failed to sync authenticated Firebase user:', err);
         }
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const loginWithGoogle = async (): Promise<AuthSession> => {

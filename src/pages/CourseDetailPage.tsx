@@ -25,7 +25,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
-import { AuthSession } from '../auth/googleAuth';
+import { AuthSession, formatGoogleAuthErrorMessage } from '../auth/googleAuth';
 import { enrollStudentInCourse } from '../db/queries';
 import {
   RegistrationValidationResult,
@@ -356,7 +356,8 @@ export function CourseDetailPage({
       if (!activeSession) {
         try {
           activeSession = await loginWithGoogle();
-        } catch {
+        } catch (authErr) {
+          setSubmitError(formatGoogleAuthErrorMessage(authErr));
           setNeedsManualGoogleButton(true);
           setSubmitting(false);
           return;

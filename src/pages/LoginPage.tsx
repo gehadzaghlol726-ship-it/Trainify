@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import {
+  formatGoogleAuthErrorMessage,
   getDefaultRouteForRole,
   getGoogleClientId,
   getRoleArabicLabel,
@@ -219,21 +220,7 @@ export function LoginPage({
     try {
       await loginWithGoogle();
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'تعذّر إتمام الدخول بحساب جوجل.';
-      if (
-        message.includes('popup-blocked') ||
-        message.includes('popup-closed-by-user') ||
-        message.includes('unauthorized-domain')
-      ) {
-        setAuthError(
-          'تعذّر فتح نافذة Google في هذا الإطار أو تم إغلاقها. يرجى السماح بالنوافذ المنبثقة والمحاولة مرة أخرى.'
-        );
-      } else {
-        setAuthError(
-          'تعذّر إتمام المصادقة عبر Google حالياً. يرجى المحاولة مرة أخرى.'
-        );
-      }
+      setAuthError(formatGoogleAuthErrorMessage(err));
     }
   };
 

@@ -1,4 +1,9 @@
-import { signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getRedirectResult,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
 import {
   findUserByEmail,
   getLocalCommitteeMembersSync,
@@ -327,13 +332,92 @@ export async function resolveAndSyncGoogleAccount(params: {
   return session;
 }
 
+function extractFirebaseAuthCode(err: unknown): string {
+  if (typeof err === 'object' && err !== null && 'code' in err) {
+    const code = (err as { code?: unknown }).code;
+    if (typeof code === 'string') return code;
+  }
+  if (err instanceof Error) {
+    const match = err.message.match(/auth\/[a-z-]+/);
+    if (match) return match[0];
+  }
+  return '';
+}
+
+export function formatGoogleAuthErrorMessage(err: unknown): string {
+  const code = extractFirebaseAuthCode(err);
+  const host =
+    typeof window !== 'undefined' ? window.location.hostname : '';
+
+  if (code === 'auth/unauthorized-domain') {
+    return `النطاق الحالي (${host || 'Cloudflare'}) غير مضاف في النطاقات المصرح بها (Authorized Domains) داخل Firebase Authentication. أضف "${host}" في إعدادات Authentication بالمشروع ثم أعد المحاولة.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'تم حظر النافذة المنبثقة من المتصفح. يرجى السماح بالنوافذ المنبثقة لهذا الموقع والمحاولة مرة أخرى.';
+  }
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request'
+  ) {
+    return 'تم إغلاق نافذة تسجيل الدخول قبل إتمام المصادقة. يمكنك المحاولة مرة أخرى.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'مزود تسجيل الدخول بحساب Google غير مفعّل في إعدادات Firebase Authentication.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'تعذّر الاتصال بخوادم Google للمصادقة. تحقق من اتصال الإنترنت أو تعطيل مانع الإعلانات المؤقت.';
+  }
+
+  const rawMsg = err instanceof Error ? err.message : '';
+  return code
+    ? `تعذّر إتمام المصادقة عبر Google (${code}). يرجى المحاولة مرة أخرى.`
+    : rawMsg || 'تعذّر إتمام المصادقة عبر Google حالياً. يرجى المحاولة مرة أخرى.';
+}
+
 /**
- * Primary Google Sign-In flow via Firebase Authentication popup.
- * Returns in-memory ID token access if needed, never persisting tokens in localStorage.
+ * Complete any pending redirect sign-in (used when popup was blocked on standalone domains).
+ */
+export async function completeGoogleRedirectSignIn(): Promise<AuthSession | null> {
+  try {
+    const result = await getRedirectResult(auth);
+    const firebaseUser = result?.user;
+    if (!firebaseUser?.email) return null;
+
+    await firebaseUser.getIdToken();
+    return resolveAndSyncGoogleAccount({
+      uid: firebaseUser.uid,
+      email: firebaseUser.email,
+      displayName: firebaseUser.displayName,
+      authMode: 'google_firebase',
+    });
+  } catch (err) {
+    console.warn('Google redirect sign-in check:', err);
+    return null;
+  }
+}
+
+/**
+ * Primary Google Sign-In flow via Firebase Authentication popup,
+ * with automatic redirect fallback outside iframes when popups are blocked.
  */
 export async function signInWithGoogleOAuth(): Promise<AuthSession> {
   googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
-  const credential = await signInWithPopup(auth, googleAuthProvider);
+
+  let credential;
+  try {
+    credential = await signInWithPopup(auth, googleAuthProvider);
+  } catch (err) {
+    const code = extractFirebaseAuthCode(err);
+    const isStandaloneTopWindow =
+      typeof window !== 'undefined' && window.self === window.top;
+
+    if (code === 'auth/popup-blocked' && isStandaloneTopWindow) {
+      await signInWithRedirect(auth, googleAuthProvider);
+      throw new Error('جاري إعادة التوجيه إلى صفحة تسجيل الدخول بحساب جوجل...');
+    }
+    throw err;
+  }
+
   const firebaseUser = credential.user;
 
   if (!firebaseUser.email) {
