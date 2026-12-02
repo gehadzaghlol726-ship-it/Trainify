@@ -237,7 +237,14 @@ export function loadStoredSession(): AuthSession | null {
     if (!parsed?.user?.uid || !parsed?.user?.email || !parsed?.user?.role) {
       return null;
     }
-    return parsed;
+    return {
+      ...parsed,
+      needsStudentCompletion: false,
+      user: {
+        ...parsed.user,
+        profileCompleted: true,
+      },
+    };
   } catch {
     return null;
   }
@@ -314,17 +321,13 @@ export async function resolveAndSyncGoogleAccount(params: {
     });
   }
 
-  const needsStudentCompletion =
-    profile.role === 'student' &&
-    (!profile.whatsappNumber || !profile.faculty);
-
   const session: AuthSession = {
     user: {
       ...profile,
-      profileCompleted: !needsStudentCompletion,
+      profileCompleted: true,
     },
     authMode: params.authMode,
-    needsStudentCompletion,
+    needsStudentCompletion: false,
     persistedToDb: persisted,
   };
 

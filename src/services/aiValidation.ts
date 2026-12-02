@@ -142,66 +142,58 @@ function runClientFallbackValidation(
 export async function validateRegistrationWithAI(
   input: RegistrationValidationInput
 ): Promise<RegistrationValidationResult> {
-  let response: Response;
   try {
-    response = await fetch('/api/validate-registration', {
+    const response = await fetch('/api/validate-registration', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     });
-  } catch {
-    return runClientFallbackValidation(input);
-  }
 
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    // Static hosts (e.g. Cloudflare Pages) return HTML 200/404 for unknown /api routes
-    return runClientFallbackValidation(input);
-  }
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('application/json')) {
+      return runClientFallbackValidation(input);
+    }
 
-  let data: Partial<RegistrationValidationResult> & { error?: string };
-  try {
-    data = (await response.json()) as Partial<RegistrationValidationResult> & {
-      error?: string;
+    const rawBody = await response.text();
+    if (!rawBody || !rawBody.trim()) {
+      return runClientFallbackValidation(input);
+    }
+
+    let data: Partial<RegistrationValidationResult> & { error?: string };
+    try {
+      data = JSON.parse(rawBody) as Partial<RegistrationValidationResult> & {
+        error?: string;
+      };
+    } catch {
+      return runClientFallbackValidation(input);
+    }
+
+    if (!response.ok) {
+      if (
+        response.status === 400 &&
+        typeof data.summaryAr === 'string' &&
+        Array.isArray(data.fieldIssues)
+      ) {
+        return {
+          approved: false,
+          isValid: Boolean(data.isValid),
+          isSafe: data.isSafe ?? true,
+          summaryAr: data.summaryAr,
+          fieldIssues: data.fieldIssues,
+        };
+      }
+
+      return runClientFallbackValidation(input);
+    }
+
+    return {
+      approved: Boolean(data.approved),
+      isValid: Boolean(data.isValid),
+      isSafe: Boolean(data.isSafe),
+      summaryAr: data.summaryAr || 'تم فحص البيانات بنجاح.',
+      fieldIssues: Array.isArray(data.fieldIssues) ? data.fieldIssues : [],
     };
   } catch {
     return runClientFallbackValidation(input);
   }
-
-  if (!response.ok) {
-    if (
-      response.status === 400 &&
-      typeof data.summaryAr === 'string' &&
-      Array.isArray(data.fieldIssues)
-    ) {
-      return {
-        approved: false,
-        isValid: Boolean(data.isValid),
-        isSafe: data.isSafe ?? true,
-        summaryAr: data.summaryAr,
-        fieldIssues: data.fieldIssues,
-      };
-    }
-
-    if (
-      response.status === 404 ||
-      response.status === 405 ||
-      response.status === 502 ||
-      response.status === 503
-    ) {
-      return runClientFallbackValidation(input);
-    }
-
-    throw new Error(
-      data.error || 'تعذّر الاتصال بخدمة التحقق بالذكاء الاصطناعي حالياً.'
-    );
-  }
-
-  return {
-    approved: Boolean(data.approved),
-    isValid: Boolean(data.isValid),
-    isSafe: Boolean(data.isSafe),
-    summaryAr: data.summaryAr || 'تم فحص البيانات بنجاح.',
-    fieldIssues: Array.isArray(data.fieldIssues) ? data.fieldIssues : [],
-  };
 }
