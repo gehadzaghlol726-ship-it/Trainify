@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { LayoutDashboard, LogIn, LogOut, Menu, UserCheck, X } from 'lucide-react';
 import { getDefaultRouteForRole, getRoleArabicLabel } from '../auth/googleAuth';
 import { UserProfile, UserRole } from '../types/database';
 import { BrandLogo } from './BrandLogo';
 import { Chip, ChipVariant } from './ui/Chip';
+import { EASE_OUT_EXPO } from './ui/MotionPrimitives';
 
 interface HeaderProps {
   activePage: 'home' | 'courses' | 'course-detail' | 'login' | 'student' | 'dashboard';
@@ -133,37 +135,58 @@ export function Header({
           <a
             href="/"
             onClick={onNavigateHome}
-            className={`transition-colors py-1.5 border-b-2 whitespace-nowrap shrink-0 ${
+            className={`relative transition-colors py-1.5 whitespace-nowrap shrink-0 ${
               isHomeActive
-                ? 'text-white border-[#F5B841]'
-                : 'text-slate-200 border-transparent hover:text-white hover:border-[#6C4CE0]'
+                ? 'text-white'
+                : 'text-slate-200 hover:text-white'
             }`}
           >
-            الرئيسية
+            <span>الرئيسية</span>
+            {isHomeActive && (
+              <motion.span
+                layoutId="header-active-nav"
+                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                className="absolute bottom-0 right-0 left-0 h-0.5 rounded-full bg-[#F5B841]"
+              />
+            )}
           </a>
           <a
             href="/courses"
             onClick={onNavigateCourses}
-            className={`transition-colors py-1.5 border-b-2 whitespace-nowrap shrink-0 ${
+            className={`relative transition-colors py-1.5 whitespace-nowrap shrink-0 ${
               isCoursesActive
-                ? 'text-white border-[#F5B841]'
-                : 'text-slate-200 border-transparent hover:text-white hover:border-[#6C4CE0]'
+                ? 'text-white'
+                : 'text-slate-200 hover:text-white'
             }`}
           >
-            الكورسات والورش
+            <span>الكورسات والورش</span>
+            {isCoursesActive && (
+              <motion.span
+                layoutId="header-active-nav"
+                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                className="absolute bottom-0 right-0 left-0 h-0.5 rounded-full bg-[#F5B841]"
+              />
+            )}
           </a>
           {currentUser && (
             <a
               href={roleDestination}
               onClick={(e) => onNavigateProtectedRoute(e, roleDestination)}
-              className={`inline-flex items-center gap-1.5 transition-colors py-1.5 border-b-2 whitespace-nowrap shrink-0 ${
+              className={`relative inline-flex items-center gap-1.5 transition-colors py-1.5 whitespace-nowrap shrink-0 ${
                 activePage === 'student' && roleDestination === '/student'
-                  ? 'text-white border-[#F5B841]'
-                  : 'border-transparent text-[#F5B841] hover:text-white hover:border-[#F5B841]'
+                  ? 'text-white'
+                  : 'text-[#F5B841] hover:text-white'
               }`}
             >
               <LayoutDashboard size={15} aria-hidden="true" />
               <span>{roleDestinationLabel}</span>
+              {activePage === 'student' && roleDestination === '/student' && (
+                <motion.span
+                  layoutId="header-active-nav"
+                  transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                  className="absolute bottom-0 right-0 left-0 h-0.5 rounded-full bg-[#F5B841]"
+                />
+              )}
             </a>
           )}
         </nav>
@@ -175,7 +198,7 @@ export function Header({
               <a
                 href="/login"
                 onClick={onLoginClick}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] active:bg-[#E5A429] shadow-xs transition-all duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] shadow-xs transition-all duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               >
                 <LogIn size={16} aria-hidden="true" />
                 <span>تسجيل الدخول</span>
@@ -231,98 +254,106 @@ export function Header({
       />
 
       {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="relative z-10 md:hidden border-t border-white/10 bg-[#0B1E49] px-4 py-4 space-y-3 shadow-lg">
-          <nav aria-label="قائمة الجوال" className="flex flex-col gap-1">
-            <a
-              href="/"
-              onClick={(e) => {
-                setMobileMenuOpen(false);
-                onNavigateHome(e);
-              }}
-              className={`px-3 py-2.5 rounded-lg text-sm font-semibold ${
-                isHomeActive
-                  ? 'text-[#F5B841] bg-white/10'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              الرئيسية
-            </a>
-            <a
-              href="/courses"
-              onClick={(e) => {
-                setMobileMenuOpen(false);
-                onNavigateCourses(e);
-              }}
-              className={`px-3 py-2.5 rounded-lg text-sm font-semibold ${
-                isCoursesActive
-                  ? 'text-[#F5B841] bg-white/10'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              الكورسات والورش
-            </a>
-            {currentUser && (
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="relative z-10 md:hidden border-t border-white/10 bg-[#0B1E49] px-4 py-4 space-y-3 shadow-lg"
+          >
+            <nav aria-label="قائمة الجوال" className="flex flex-col gap-1">
               <a
-                href={roleDestination}
+                href="/"
                 onClick={(e) => {
                   setMobileMenuOpen(false);
-                  onNavigateProtectedRoute(e, roleDestination);
+                  onNavigateHome(e);
                 }}
-                className="px-3 py-2.5 rounded-lg text-sm font-semibold text-[#F5B841] hover:bg-white/10 flex items-center gap-2"
+                className={`px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                  isHomeActive
+                    ? 'text-[#F5B841] bg-white/10'
+                    : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                }`}
               >
-                <LayoutDashboard size={15} aria-hidden="true" />
-                <span>{roleDestinationLabel}</span>
+                الرئيسية
               </a>
-            )}
-          </nav>
+              <a
+                href="/courses"
+                onClick={(e) => {
+                  setMobileMenuOpen(false);
+                  onNavigateCourses(e);
+                }}
+                className={`px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                  isCoursesActive
+                    ? 'text-[#F5B841] bg-white/10'
+                    : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                الكورسات والورش
+              </a>
+              {currentUser && (
+                <a
+                  href={roleDestination}
+                  onClick={(e) => {
+                    setMobileMenuOpen(false);
+                    onNavigateProtectedRoute(e, roleDestination);
+                  }}
+                  className="px-3 py-2.5 rounded-lg text-sm font-semibold text-[#F5B841] hover:bg-white/10 flex items-center gap-2 transition-colors"
+                >
+                  <LayoutDashboard size={15} aria-hidden="true" />
+                  <span>{roleDestinationLabel}</span>
+                </a>
+              )}
+            </nav>
 
-          <div className="pt-2 border-t border-white/10">
-            {!currentUser ? (
-              <a
-                href="/login"
-                onClick={(e) => {
-                  setMobileMenuOpen(false);
-                  onLoginClick(e);
-                }}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] transition-colors"
-              >
-                <LogIn size={16} aria-hidden="true" />
-                <span>تسجيل الدخول</span>
-              </a>
-            ) : (
-              <div className="space-y-2.5">
+            <div className="pt-2 border-t border-white/10">
+              {!currentUser ? (
                 <a
                   href="/login"
                   onClick={(e) => {
                     setMobileMenuOpen(false);
                     onLoginClick(e);
                   }}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/10"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] active:scale-[0.98] transition-all"
                 >
-                  <span className="text-xs font-bold text-white truncate">
-                    {currentUser.fullName}
-                  </span>
-                  <Chip variant={getHeaderRoleVariant(currentUser.role)}>
-                    {getRoleArabicLabel(currentUser.role)}
-                  </Chip>
+                  <LogIn size={16} aria-hidden="true" />
+                  <span>تسجيل الدخول</span>
                 </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onLogout();
-                  }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] text-sm font-bold rounded-lg border border-white/25 bg-white/10 text-white hover:bg-rose-500/80 transition-colors cursor-pointer"
-                >
-                  <LogOut size={15} aria-hidden="true" />
-                  <span>تسجيل الخروج</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+              ) : (
+                <div className="space-y-2.5">
+                  <a
+                    href="/login"
+                    onClick={(e) => {
+                      setMobileMenuOpen(false);
+                      onLoginClick(e);
+                    }}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/10"
+                  >
+                    <span className="text-xs font-bold text-white truncate">
+                      {currentUser.fullName}
+                    </span>
+                    <Chip variant={getHeaderRoleVariant(currentUser.role)}>
+                      {getRoleArabicLabel(currentUser.role)}
+                    </Chip>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] text-sm font-bold rounded-lg border border-white/25 bg-white/10 text-white hover:bg-rose-500/80 transition-colors cursor-pointer"
+                  >
+                    <LogOut size={15} aria-hidden="true" />
+                    <span>تسجيل الخروج</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

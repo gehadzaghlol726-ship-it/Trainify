@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   BookOpen,
@@ -12,6 +13,11 @@ import {
   Phone,
   ShieldCheck,
 } from 'lucide-react';
+import {
+  EASE_OUT_EXPO,
+  LoadingDots,
+  SuccessPulseBadge,
+} from '../components/ui/MotionPrimitives';
 import { useAuth } from '../auth/AuthContext';
 import {
   formatGoogleAuthErrorMessage,
@@ -207,19 +213,38 @@ export function LoginPage({
         </div>
 
         {/* Central Auth Card */}
-        <div className="bg-[#EAEFFB] border border-[#BCC7EA] rounded-2xl shadow-lg overflow-hidden flex flex-col">
+        <motion.div
+          initial={{ opacity: 0, y: 16, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
+          className="bg-[#EAEFFB] border border-[#BCC7EA] rounded-2xl shadow-lg overflow-hidden flex flex-col"
+        >
           {/* Card Brand Top Banner */}
-          <div className="bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] px-6 py-8 text-white relative overflow-hidden">
+          <div className="bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] animate-trainify-gradient px-6 py-8 text-white relative overflow-hidden">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-10 -top-10 w-40 h-40 rounded-full bg-[#6C4CE0]/30 blur-2xl"
+              className="pointer-events-none absolute -left-10 -top-10 w-40 h-40 rounded-full bg-[#6C4CE0]/30 blur-2xl animate-trainify-float"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-10 -bottom-12 w-36 h-36 rounded-full bg-[#F5B841]/20 blur-2xl"
+              className="pointer-events-none absolute right-10 -bottom-12 w-36 h-36 rounded-full bg-[#F5B841]/20 blur-2xl animate-trainify-float-reverse"
             />
             <div className="relative z-10 flex flex-col items-start gap-3">
-              <BrandLogo variant="dark" />
+              <div className="flex items-center justify-between w-full gap-3">
+                <BrandLogo variant="dark" />
+                <AnimatePresence>
+                  {session && (
+                    <motion.div
+                      key="login-success-badge"
+                      initial={{ opacity: 0, scale: 0.7 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.7 }}
+                    >
+                      <SuccessPulseBadge size="sm" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <div className="space-y-1.5">
                 <h1 className="text-xl sm:text-2xl font-extrabold text-white">
                   {session
@@ -246,37 +271,53 @@ export function LoginPage({
                   </div>
                 )}
 
-                {authError && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-amber-300 bg-[#FEF0C7] px-4 py-3 text-xs text-[#92400E] leading-relaxed font-medium"
-                  >
-                    {authError}
-                  </div>
-                )}
+                <AnimatePresence>
+                  {authError && (
+                    <motion.div
+                      key="login-auth-error"
+                      role="alert"
+                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                      className="rounded-xl border border-amber-300 bg-[#FEF0C7] px-4 py-3 text-xs text-[#92400E] leading-relaxed font-medium"
+                    >
+                      {authError}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-                {resetMessage && (
-                  <div
-                    role="status"
-                    className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 leading-relaxed font-medium"
-                  >
-                    {resetMessage}
-                  </div>
-                )}
+                <AnimatePresence>
+                  {resetMessage && (
+                    <motion.div
+                      key="login-reset-msg"
+                      role="status"
+                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                      className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 leading-relaxed font-medium flex items-center gap-2.5"
+                    >
+                      <SuccessPulseBadge size="sm" />
+                      <span>{resetMessage}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={loading}
                   data-google-client-id={customGoogleClientId || undefined}
-                  className="w-full flex items-center justify-center gap-3 px-4 py-3.5 rounded-xl bg-white hover:bg-slate-50 active:bg-slate-100 text-[#0B1E49] font-bold text-sm border border-[#BCC7EA] shadow-sm transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1546C2]"
+                  className="w-full flex items-center justify-center gap-3 px-4 py-3.5 rounded-xl bg-white hover:bg-slate-50 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-[#0B1E49] font-bold text-sm border border-[#BCC7EA] shadow-sm transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1546C2]"
                 >
                   <GoogleLogoIcon />
                   <span>
                     {loading
-                      ? 'جاري الاتصال بحساب جوجل...'
+                      ? 'جاري الاتصال بحساب جوجل'
                       : 'المتابعة بحساب جوجل (Continue with Google)'}
                   </span>
+                  {loading && <LoadingDots colorClass="bg-[#1546C2]" />}
                 </button>
 
                 <div className="relative flex items-center py-1">
@@ -376,10 +417,9 @@ export function LoginPage({
                   >
                     <ShieldCheck size={16} aria-hidden="true" />
                     <span>
-                      {loading
-                        ? 'جاري التحقق من البيانات...'
-                        : 'تسجيل الدخول'}
+                      {loading ? 'جاري التحقق من البيانات' : 'تسجيل الدخول'}
                     </span>
+                    {loading && <LoadingDots colorClass="bg-white" />}
                   </Button>
 
                   <div className="text-center pt-0.5">
@@ -412,7 +452,12 @@ export function LoginPage({
 
             {/* State 2: Active Session Summary Card */}
             {session && (
-              <div className="space-y-5">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                className="space-y-5"
+              >
                 {isEmailUnverified && (
                   <div className="rounded-xl border border-amber-300 bg-[#FEF0C7] p-3.5 space-y-2 text-xs text-[#92400E]">
                     <p className="leading-relaxed font-semibold">
@@ -543,10 +588,10 @@ export function LoginPage({
                     <span>تسجيل الخروج</span>
                   </Button>
                 </div>
-              </div>
+              </motion.div>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

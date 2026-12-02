@@ -1,7 +1,14 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { ArrowLeft, BookOpen, Layers, Wrench } from 'lucide-react';
 import { CATEGORY_CARDS } from '../data/courses';
 import { CategoryCardData } from '../types/course';
+import {
+  EASE_OUT_EXPO,
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+} from './ui/MotionPrimitives';
 
 interface CategoriesSectionProps {
   onSelectCategory: (
@@ -81,7 +88,7 @@ export function CategoriesSection({ onSelectCategory }: CategoriesSectionProps) 
       className="relative py-16 sm:py-20 bg-gradient-to-b from-[#CED8F4] to-[#DCE3F7] border-y border-[#B8C4E8]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="max-w-2xl space-y-2">
+        <ScrollReveal className="max-w-2xl space-y-2">
           <h2
             id="categories-heading"
             className="text-2xl sm:text-3xl font-extrabold text-[#0B1E49]"
@@ -92,49 +99,58 @@ export function CategoriesSection({ onSelectCategory }: CategoriesSectionProps) 
             اختر المسار الذي يناسب اهتماماتك، سواء كنت تبحث عن كورس تأسيسي
             شامل أو ورشة عمل تطبيقية مكثفة.
           </p>
-        </div>
+        </ScrollReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {CATEGORY_CARDS.map((card) => {
             const theme = CARD_THEMES[card.accent];
             return (
-              <div
-                key={card.id}
-                className={`flex flex-col justify-between rounded-2xl border p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${theme.container}`}
-              >
-                <div className="space-y-4">
-                  <CategoryIcon name={card.iconName} className={theme.iconBox} />
+              <StaggerItem key={card.id} className="h-full">
+                <motion.div
+                  whileHover={{ y: -5 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                  className={`group h-full flex flex-col justify-between rounded-2xl border p-6 shadow-sm transition-shadow duration-200 hover:shadow-md ${theme.container}`}
+                >
+                  <div className="space-y-4">
+                    <div className="transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3 inline-block">
+                      <CategoryIcon name={card.iconName} className={theme.iconBox} />
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <p className={`text-xs font-bold ${theme.subtitle}`}>
-                      {card.subtitle}
+                    <div className="space-y-1.5">
+                      <p className={`text-xs font-bold ${theme.subtitle}`}>
+                        {card.subtitle}
+                      </p>
+                      <h3 className={`text-xl font-extrabold ${theme.title}`}>
+                        {card.title}
+                      </h3>
+                    </div>
+
+                    <p className={`text-sm leading-relaxed ${theme.description}`}>
+                      {card.description}
                     </p>
-                    <h3 className={`text-xl font-extrabold ${theme.title}`}>
-                      {card.title}
-                    </h3>
                   </div>
 
-                  <p className={`text-sm leading-relaxed ${theme.description}`}>
-                    {card.description}
-                  </p>
-                </div>
-
-                <div className={`mt-6 pt-4 border-t ${theme.divider}`}>
-                  <a
-                    href={card.href}
-                    onClick={(e) =>
-                      onSelectCategory(e, card.filterKey, card.href)
-                    }
-                    className={`w-full inline-flex items-center justify-between px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${theme.cta}`}
-                  >
-                    <span>استكشف</span>
-                    <ArrowLeft size={16} aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
+                  <div className={`mt-6 pt-4 border-t ${theme.divider}`}>
+                    <a
+                      href={card.href}
+                      onClick={(e) =>
+                        onSelectCategory(e, card.filterKey, card.href)
+                      }
+                      className={`w-full inline-flex items-center justify-between px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${theme.cta}`}
+                    >
+                      <span>استكشف</span>
+                      <ArrowLeft
+                        size={16}
+                        className="transition-transform duration-150 group-hover:-translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
+                </motion.div>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
       </div>
     </section>
   );

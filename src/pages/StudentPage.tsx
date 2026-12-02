@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -26,6 +27,13 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { getRoleArabicLabel } from '../auth/googleAuth';
 import { CertificatePreviewModal } from '../components/dashboard/CertificatePreviewModal';
+import {
+  EASE_OUT_EXPO,
+  PageTransition,
+  StaggerGrid,
+  StaggerItem,
+  SuccessPulseBadge,
+} from '../components/ui/MotionPrimitives';
 import { Button } from '../components/ui/Button';
 import { Chip, ChipVariant } from '../components/ui/Chip';
 import {
@@ -219,14 +227,14 @@ export function StudentPage({
   return (
     <div className="min-h-[78vh] bg-gradient-to-b from-[#D2DCF6] via-[#DCE3F7] to-[#D4DCF5] pb-16">
       {/* Top Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] text-white border-b border-[#2756CE]/50">
+      <section className="relative overflow-hidden bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] animate-trainify-gradient text-white border-b border-[#2756CE]/50">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full bg-[#6C4CE0]/25 blur-3xl"
+          className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full bg-[#6C4CE0]/25 blur-3xl animate-trainify-float"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-[#F5B841]/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-[#F5B841]/15 blur-3xl animate-trainify-float-reverse"
         />
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-4">
@@ -402,12 +410,21 @@ export function StudentPage({
                 </form>
               )}
 
-              {phoneSavedMsg && (
-                <p className="mt-2 text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="shrink-0" />
-                  <span>{phoneSavedMsg}</span>
-                </p>
-              )}
+              <AnimatePresence>
+                {phoneSavedMsg && (
+                  <motion.div
+                    key="student-phone-saved"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                    className="mt-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2"
+                  >
+                    <SuccessPulseBadge size="sm" />
+                    <span>{phoneSavedMsg}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </section>
@@ -423,16 +440,23 @@ export function StudentPage({
             role="tab"
             aria-selected={activeTab === 'enrollments'}
             onClick={() => setActiveTab('enrollments')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'enrollments'
-                ? 'bg-[#0B1E49] text-white shadow-xs'
+                ? 'text-white'
                 : 'text-[#2D3E6B] hover:bg-[#DCE3F7]'
             }`}
           >
-            <BookOpen size={16} aria-hidden="true" />
-            <span>تسجيلاتي في الكورسات والورش</span>
+            {activeTab === 'enrollments' && (
+              <motion.span
+                layoutId="student-portal-tab"
+                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                className="absolute inset-0 rounded-lg bg-[#0B1E49] shadow-xs"
+              />
+            )}
+            <BookOpen size={16} className="relative z-10" aria-hidden="true" />
+            <span className="relative z-10">تسجيلاتي في الكورسات والورش</span>
             <span
-              className={`px-2 py-0.5 rounded-md text-[11px] tabular-nums ${
+              className={`relative z-10 px-2 py-0.5 rounded-md text-[11px] tabular-nums ${
                 activeTab === 'enrollments'
                   ? 'bg-[#F5B841] text-[#0B1E49]'
                   : 'bg-[#DCE3F7] text-[#0B1E49]'
@@ -447,16 +471,23 @@ export function StudentPage({
             role="tab"
             aria-selected={activeTab === 'certificates'}
             onClick={() => setActiveTab('certificates')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'certificates'
-                ? 'bg-[#0B1E49] text-white shadow-xs'
+                ? 'text-white'
                 : 'text-[#2D3E6B] hover:bg-[#DCE3F7]'
             }`}
           >
-            <Award size={16} aria-hidden="true" />
-            <span>شهاداتي</span>
+            {activeTab === 'certificates' && (
+              <motion.span
+                layoutId="student-portal-tab"
+                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                className="absolute inset-0 rounded-lg bg-[#0B1E49] shadow-xs"
+              />
+            )}
+            <Award size={16} className="relative z-10" aria-hidden="true" />
+            <span className="relative z-10">شهاداتي</span>
             <span
-              className={`px-2 py-0.5 rounded-md text-[11px] tabular-nums ${
+              className={`relative z-10 px-2 py-0.5 rounded-md text-[11px] tabular-nums ${
                 activeTab === 'certificates'
                   ? 'bg-[#F5B841] text-[#0B1E49]'
                   : 'bg-[#DCE3F7] text-[#0B1E49]'
@@ -467,8 +498,10 @@ export function StudentPage({
           </button>
         </div>
 
+        <AnimatePresence mode="wait">
         {/* Tab 1: My Enrollments */}
         {activeTab === 'enrollments' && (
+          <PageTransition key="student-tab-enrollments">
           <section aria-label="قائمة تسجيلاتي" className="space-y-4">
             {enrollments.length === 0 ? (
               <div className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] p-10 text-center space-y-4 max-w-xl mx-auto">
@@ -494,7 +527,7 @@ export function StudentPage({
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <StaggerGrid immediate className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {enrollments.map((enrollment) => {
                   const course = courses.find(
                     (c) => c.id === enrollment.courseId
@@ -506,9 +539,11 @@ export function StudentPage({
                       : undefined;
 
                   return (
-                    <article
-                      key={enrollment.id}
-                      className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs overflow-hidden flex flex-col justify-between"
+                    <StaggerItem key={enrollment.id} className="h-full">
+                    <motion.article
+                      whileHover={{ y: -4 }}
+                      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                      className="h-full bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between"
                     >
                       <div className="p-5 space-y-4">
                         {/* Top Chips & Course Title */}
@@ -681,16 +716,19 @@ export function StudentPage({
                           </div>
                         )}
                       </div>
-                    </article>
+                    </motion.article>
+                    </StaggerItem>
                   );
                 })}
-              </div>
+              </StaggerGrid>
             )}
           </section>
+          </PageTransition>
         )}
 
         {/* Tab 2: My Certificates */}
         {activeTab === 'certificates' && (
+          <PageTransition key="student-tab-certificates">
           <section aria-label="شهاداتي" className="space-y-4">
             {ownCertificates.length === 0 ? (
               <div className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] p-10 text-center space-y-4 max-w-xl mx-auto">
@@ -708,15 +746,17 @@ export function StudentPage({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <StaggerGrid immediate className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {ownCertificates.map((cert) => {
                   const course = courses.find((c) => c.id === cert.courseId);
                   const courseTitle = course?.title || cert.courseId;
 
                   return (
-                    <article
-                      key={cert.id}
-                      className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs overflow-hidden flex flex-col justify-between"
+                    <StaggerItem key={cert.id} className="h-full">
+                    <motion.article
+                      whileHover={{ y: -4 }}
+                      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                      className="h-full bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between"
                     >
                       <div className="bg-gradient-to-l from-[#0B1E49] to-[#1546C2] px-5 py-4 text-white flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -787,13 +827,16 @@ export function StudentPage({
                           </Button>
                         </div>
                       </div>
-                    </article>
+                    </motion.article>
+                    </StaggerItem>
                   );
                 })}
-              </div>
+              </StaggerGrid>
             )}
           </section>
+          </PageTransition>
         )}
+        </AnimatePresence>
       </div>
 
       <CertificatePreviewModal

@@ -22,7 +22,9 @@ import {
   EnrollmentStatus,
   WhatsAppJoinStatus,
 } from '../types/database';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
+import { EASE_OUT_EXPO, SPRING_GENTLE } from '../components/ui/MotionPrimitives';
 
 interface DashboardRegistrationsPageProps {
   courses: Course[];
@@ -332,44 +334,50 @@ export function DashboardRegistrationsPage({
         )}
       </div>
 
-      {isAdmin && confirmPurgeOpen && (
-        <div
-          role="alertdialog"
-          aria-labelledby="purge-students-title"
-          className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="space-y-1">
-            <p
-              id="purge-students-title"
-              className="text-sm font-extrabold text-rose-900"
-            >
-              تأكيد المسح النهائي لجميع الطلاب والبيانات التجريبية
-            </p>
-            <p className="text-xs text-rose-800 leading-relaxed">
-              سيتم حذف جميع حسابات الطلاب المسجلين وطلبات الالتحاق وسجلات الحضور والشهادات والمهام والتقييمات نهائياً من قاعدة البيانات، مع الحفاظ على الكورسات وأعضاء اللجنة.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={purging}
-              onClick={handlePurgeAllStudents}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              <span>{purging ? 'جاري المسح...' : 'تأكيد المسح النهائي'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={purging}
-              onClick={() => setConfirmPurgeOpen(false)}
-              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              إلغاء
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {isAdmin && confirmPurgeOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            role="alertdialog"
+            aria-labelledby="purge-students-title"
+            className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-1">
+              <p
+                id="purge-students-title"
+                className="text-sm font-extrabold text-rose-900"
+              >
+                تأكيد المسح النهائي لجميع الطلاب والبيانات التجريبية
+              </p>
+              <p className="text-xs text-rose-800 leading-relaxed">
+                سيتم حذف جميع حسابات الطلاب المسجلين وطلبات الالتحاق وسجلات الحضور والشهادات والمهام والتقييمات نهائياً من قاعدة البيانات، مع الحفاظ على الكورسات وأعضاء اللجنة.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={purging}
+                onClick={handlePurgeAllStudents}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-[0.97] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                <span>{purging ? 'جاري المسح...' : 'تأكيد المسح النهائي'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={purging}
+                onClick={() => setConfirmPurgeOpen(false)}
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.97] text-slate-700 text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              >
+                إلغاء
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Filters Toolbar */}
       <div className="bg-white rounded-xl border border-slate-200 p-3.5">
@@ -404,13 +412,21 @@ export function DashboardRegistrationsPage({
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id as StatusFilter)}
-                  className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`relative px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-white text-[#14213D] shadow-xs'
+                      ? 'text-[#14213D]'
                       : 'text-slate-600 hover:text-[#14213D]'
                   }`}
                 >
-                  {tab.label}
+                  {active && (
+                    <motion.span
+                      layoutId="registrations-status-tab"
+                      transition={SPRING_GENTLE}
+                      className="absolute inset-0 rounded-md bg-white shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
                 </button>
               );
             })}

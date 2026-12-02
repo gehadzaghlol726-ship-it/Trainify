@@ -14,7 +14,9 @@ import {
   getSectionTitle,
   StaffDashboardRole,
 } from '../auth/rolePermissions';
+import { motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
+import { EASE_OUT_EXPO } from '../components/ui/MotionPrimitives';
 
 interface DashboardPlaceholderPageProps {
   section: Exclude<DashboardSectionId, 'overview'>;
@@ -83,7 +85,12 @@ export function DashboardPlaceholderPage({
 
   return (
     <div className="py-10">
-      <div className="bg-white rounded-xl border border-slate-200 p-8 sm:p-10 text-center max-w-lg mx-auto space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+        className="bg-white rounded-xl border border-slate-200 p-8 sm:p-10 text-center max-w-lg mx-auto space-y-4 shadow-xs"
+      >
         <div
           className={`w-12 h-12 rounded-xl mx-auto flex items-center justify-center border ${
             section === 'hse'
@@ -114,7 +121,7 @@ export function DashboardPlaceholderPage({
             <span>العودة إلى نظرة عامة</span>
           </Button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

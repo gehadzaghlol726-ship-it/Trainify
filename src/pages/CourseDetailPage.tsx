@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,6 +25,12 @@ import {
   User,
   UserCheck,
 } from 'lucide-react';
+import {
+  EASE_OUT_EXPO,
+  LoadingDots,
+  ScrollReveal,
+  SuccessPulseBadge,
+} from '../components/ui/MotionPrimitives';
 import { useAuth } from '../auth/AuthContext';
 import { AuthSession, formatGoogleAuthErrorMessage } from '../auth/googleAuth';
 import { enrollStudentInCourse } from '../db/queries';
@@ -534,7 +541,7 @@ export function CourseDetailPage({
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#CBD5F1] space-y-2.5">
+                <ScrollReveal className="pt-4 border-t border-[#CBD5F1] space-y-2.5" yOffset={12}>
                   <h2 className="text-base font-extrabold text-[#0B1E49]">
                     ماذا ستتعلم في هذا البرنامج؟
                   </h2>
@@ -553,7 +560,7 @@ export function CourseDetailPage({
                       </li>
                     ))}
                   </ul>
-                </div>
+                </ScrollReveal>
 
                 {/* Business Rule 2: WhatsApp Group Protection Notice */}
                 <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] text-xs text-[#0B1E49]">
@@ -690,11 +697,20 @@ export function CourseDetailPage({
                       )}
 
                       {isAlreadyEnrolled ? (
-                        <div className="space-y-4 bg-[#EAEFFB] rounded-xl border border-[#A7BDF8] p-4">
+                        <motion.div
+                          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                          className="space-y-4 bg-[#EAEFFB] rounded-xl border border-[#A7BDF8] p-4"
+                        >
                           <div className="flex items-start gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center shrink-0">
-                              <CheckCircle2 size={20} aria-hidden="true" />
-                            </div>
+                            {justSubmitted ? (
+                              <SuccessPulseBadge size="md" />
+                            ) : (
+                              <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center shrink-0">
+                                <CheckCircle2 size={20} aria-hidden="true" />
+                              </div>
+                            )}
                             <div className="space-y-1">
                               <Chip
                                 variant={
@@ -773,7 +789,7 @@ export function CourseDetailPage({
                               تصفح كورسات أخرى
                             </Button>
                           </div>
-                        </div>
+                        </motion.div>
                       ) : (
                         <form
                           onSubmit={handleSubmit}
@@ -794,14 +810,21 @@ export function CourseDetailPage({
                             </div>
                           )}
 
-                          {submitError && (
-                            <div
-                              role="alert"
-                              className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 leading-relaxed"
-                            >
-                              {submitError}
-                            </div>
-                          )}
+                          <AnimatePresence>
+                            {submitError && (
+                              <motion.div
+                                key="course-submit-error"
+                                role="alert"
+                                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                                className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 leading-relaxed"
+                              >
+                                {submitError}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
 
                           {/* Full Name */}
                           <div className="space-y-1">
@@ -1001,44 +1024,59 @@ export function CourseDetailPage({
                             </div>
                           )}
 
-                          {aiChecking && (
-                            <div
-                              role="status"
-                              className="rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] px-3.5 py-3 flex items-center gap-2.5 text-xs font-bold text-[#0B1E49]"
-                            >
-                              <Loader2
-                                size={16}
-                                className="animate-spin text-[#1546C2] shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>
-                                جاري فحص صحة وأمان البيانات بالذكاء الاصطناعي...
-                              </span>
-                            </div>
-                          )}
+                          <AnimatePresence mode="wait">
+                            {aiChecking && (
+                              <motion.div
+                                key="ai-checking-box"
+                                role="status"
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                                className="rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] px-3.5 py-3 flex items-center justify-between gap-2.5 text-xs font-bold text-[#0B1E49]"
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <Loader2
+                                    size={16}
+                                    className="animate-spin text-[#1546C2] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    جاري فحص صحة وأمان البيانات بالذكاء الاصطناعي
+                                  </span>
+                                </div>
+                                <LoadingDots colorClass="bg-[#1546C2]" />
+                              </motion.div>
+                            )}
 
-                          {aiResult && !aiResult.approved && (
-                            <div
-                              role="alert"
-                              className="rounded-xl bg-rose-50 border border-rose-300 p-3.5 space-y-2 text-xs text-rose-900"
-                            >
-                              <div className="flex items-start gap-2 font-bold">
-                                <ShieldAlert
-                                  size={16}
-                                  className="text-rose-700 shrink-0 mt-0.5"
-                                  aria-hidden="true"
-                                />
-                                <span>{aiResult.summaryAr}</span>
-                              </div>
-                              {aiResult.fieldIssues.length > 0 && (
-                                <ul className="list-disc pr-5 space-y-1 text-[11px] text-rose-800">
-                                  {aiResult.fieldIssues.map((issue, idx) => (
-                                    <li key={idx}>{issue.message}</li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          )}
+                            {!aiChecking && aiResult && !aiResult.approved && (
+                              <motion.div
+                                key="ai-rejected-box"
+                                role="alert"
+                                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                                transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                                className="rounded-xl bg-rose-50 border border-rose-300 p-3.5 space-y-2 text-xs text-rose-900"
+                              >
+                                <div className="flex items-start gap-2 font-bold">
+                                  <ShieldAlert
+                                    size={16}
+                                    className="text-rose-700 shrink-0 mt-0.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{aiResult.summaryAr}</span>
+                                </div>
+                                {aiResult.fieldIssues.length > 0 && (
+                                  <ul className="list-disc pr-5 space-y-1 text-[11px] text-rose-800">
+                                    {aiResult.fieldIssues.map((issue, idx) => (
+                                      <li key={idx}>{issue.message}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
 
                           {aiResult && aiResult.approved && needsManualGoogleButton && !session && (
                             <div

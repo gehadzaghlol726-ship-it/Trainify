@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
   Calendar,
@@ -13,6 +14,7 @@ import {
 import { CertificateRecord } from '../../types/database';
 import { BrandLogo } from '../BrandLogo';
 import { Button } from '../ui/Button';
+import { EASE_OUT_EXPO } from '../ui/MotionPrimitives';
 
 interface CertificatePreviewModalProps {
   certificate: CertificateRecord | null;
@@ -124,31 +126,46 @@ export function CertificatePreviewModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [certificate, onClose]);
 
-  if (!certificate) return null;
-
-  const sourceKind = getCertificateSourceKind(certificate.fileUrl);
-  const displayStudent = studentName || certificate.studentName || 'متدرب';
-  const issuedDateLabel = formatCertificateDateArabic(certificate.issuedAt);
+  const sourceKind = certificate
+    ? getCertificateSourceKind(certificate.fileUrl)
+    : 'official';
+  const displayStudent =
+    studentName || certificate?.studentName || 'متدرب';
+  const issuedDateLabel = certificate
+    ? formatCertificateDateArabic(certificate.issuedAt)
+    : '';
   const downloadFileName =
-    certificate.fileName ||
-    `trainify-certificate-${certificate.certificateCode}.${
+    certificate?.fileName ||
+    `trainify-certificate-${certificate?.certificateCode || 'cert'}.${
       sourceKind === 'pdf' ? 'pdf' : 'png'
     }`;
 
   return (
-    <div
-      dir="rtl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="certificate-preview-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
-      <div
-        className="fixed inset-0 bg-[#14213D]/65 backdrop-blur-xs"
-        onClick={onClose}
-      />
+    <AnimatePresence>
+      {certificate && (
+        <div
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="certificate-preview-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-[#14213D]/65 backdrop-blur-xs"
+            onClick={onClose}
+          />
 
-      <div className="relative z-10 w-full max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+            className="relative z-10 w-full max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+          >
         {/* Header */}
         <div className="bg-[#14213D] px-6 py-4 text-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -390,9 +407,11 @@ export function CertificatePreviewModal({
                 <span>فتح الرابط</span>
               </Button>
             )}
+            </div>
           </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

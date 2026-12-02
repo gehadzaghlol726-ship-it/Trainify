@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowLeft,
   BookOpenCheck,
@@ -19,6 +20,7 @@ import { Course } from '../types/course';
 import { EnrollmentStatus } from '../types/database';
 import { Chip, ChipVariant } from './ui/Chip';
 import { Button } from './ui/Button';
+import { EASE_OUT_EXPO } from './ui/MotionPrimitives';
 
 interface CourseCardProps {
   course: Course;
@@ -103,7 +105,11 @@ export function CourseCard({
     enrollmentStatus === 'pending' || enrollmentStatus === 'approved';
 
   return (
-    <article className="group w-full max-w-[330px] mx-auto h-full flex flex-col bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs overflow-hidden transition-all duration-200 hover:bg-[#F0F4FD] hover:shadow-md hover:border-[#6C4CE0]/60">
+    <motion.article
+      whileHover={{ y: -5 }}
+      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+      className="group w-full max-w-[330px] mx-auto h-full flex flex-col bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs overflow-hidden transition-colors transition-shadow duration-200 hover:bg-[#F0F4FD] hover:shadow-md hover:border-[#6C4CE0]/60"
+    >
       {/* Taller Portrait-Proportioned Image Cover */}
       <a
         href={detailHref}
@@ -157,7 +163,7 @@ export function CourseCard({
           <span className="text-[11px] font-semibold text-white/95 drop-shadow-xs leading-snug">
             {course.trackLabel}
           </span>
-          <div className="w-8 h-8 rounded-lg bg-[#0B1E49]/80 backdrop-blur-xs border border-[#F5B841]/40 flex items-center justify-center text-[#F5B841] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#0B1E49]/80 backdrop-blur-xs border border-[#F5B841]/40 flex items-center justify-center text-[#F5B841] shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
             <CourseIcon name={course.iconName} className="w-4 h-4" />
           </div>
         </div>
@@ -258,6 +264,6 @@ export function CourseCard({
           </Button>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

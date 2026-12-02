@@ -36,7 +36,14 @@ import {
   LectureSessionRecord,
   LectureSessionStatus,
 } from '../types/database';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardAttendancePageProps {
   courses: Course[];
@@ -535,46 +542,84 @@ export function DashboardAttendancePage({
       </div>
 
       {/* Compact 4-Card Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-bold text-slate-500">الطلاب المقبولون</p>
-          <p className="mt-1.5 text-2xl font-extrabold text-[#14213D] tabular-nums">
-            {approvedStudents.length}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-bold text-slate-500">
-            الحاضرون (محاضرة {sessionNumber})
-          </p>
-          <p className="mt-1.5 text-2xl font-extrabold text-emerald-700 tabular-nums">
-            {currentSessionStatus === 'active' ? sessionStats.present : '—'}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-bold text-slate-500">الغائبون</p>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <p className="text-2xl font-extrabold text-rose-700 tabular-nums">
-              {currentSessionStatus === 'active' ? sessionStats.absent : '—'}
+      <StaggerGrid
+        immediate
+        staggerDelay={0.05}
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+      >
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
+          >
+            <p className="text-xs font-bold text-slate-500">الطلاب المقبولون</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-[#14213D] tabular-nums">
+              <AnimatedNumber value={approvedStudents.length} />
             </p>
-            {currentSessionStatus === 'active' && sessionStats.excused > 0 && (
-              <span className="text-xs font-bold text-amber-700 tabular-nums">
-                ({sessionStats.excused} بعذر)
-              </span>
-            )}
-          </div>
-        </div>
+          </motion.div>
+        </StaggerItem>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-bold text-slate-500">متوسط نسبة الحضور</p>
-          <p className="mt-1.5 text-2xl font-extrabold text-[#2563EB] tabular-nums">
-            {sessionStats.studentsWithSessions > 0
-              ? `${sessionStats.averageRate}%`
-              : '—'}
-          </p>
-        </div>
-      </div>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
+          >
+            <p className="text-xs font-bold text-slate-500">
+              الحاضرون (محاضرة {sessionNumber})
+            </p>
+            <p className="mt-1.5 text-2xl font-extrabold text-emerald-700 tabular-nums">
+              {currentSessionStatus === 'active' ? (
+                <AnimatedNumber value={sessionStats.present} />
+              ) : (
+                '—'
+              )}
+            </p>
+          </motion.div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
+          >
+            <p className="text-xs font-bold text-slate-500">الغائبون</p>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <p className="text-2xl font-extrabold text-rose-700 tabular-nums">
+                {currentSessionStatus === 'active' ? (
+                  <AnimatedNumber value={sessionStats.absent} />
+                ) : (
+                  '—'
+                )}
+              </p>
+              {currentSessionStatus === 'active' && sessionStats.excused > 0 && (
+                <span className="text-xs font-bold text-amber-700 tabular-nums">
+                  ({sessionStats.excused} بعذر)
+                </span>
+              )}
+            </div>
+          </motion.div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
+          >
+            <p className="text-xs font-bold text-slate-500">متوسط نسبة الحضور</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-[#2563EB] tabular-nums">
+              {sessionStats.studentsWithSessions > 0 ? (
+                <AnimatedNumber value={sessionStats.averageRate} suffix="%" />
+              ) : (
+                '—'
+              )}
+            </p>
+          </motion.div>
+        </StaggerItem>
+      </StaggerGrid>
 
       {/* Calm Control Toolbar */}
       <div className="bg-white rounded-xl border border-slate-200 p-3.5">
@@ -758,65 +803,73 @@ export function DashboardAttendancePage({
         </div>
 
         {/* Inline Cancellation Panel for Instructor / Admin */}
-        {cancelPanelOpen && currentSessionStatus !== 'cancelled' && (
-          <div className="mt-3.5 pt-3.5 border-t border-slate-100 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-extrabold text-[#14213D]">
-                إلغاء المحاضرة رقم {sessionNumber} — لن يُحتسب أي غياب على
-                الطلاب
-              </p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {QUICK_CANCEL_REASONS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setCancelReasonInput(preset)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
-                      cancelReasonInput === preset
-                        ? 'bg-rose-50 border-rose-300 text-rose-700'
-                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ))}
+        <AnimatePresence>
+          {cancelPanelOpen && currentSessionStatus !== 'cancelled' && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="mt-3.5 pt-3.5 border-t border-slate-100 flex flex-col gap-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-[#14213D]">
+                  إلغاء المحاضرة رقم {sessionNumber} — لن يُحتسب أي غياب على
+                  الطلاب
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {QUICK_CANCEL_REASONS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCancelReasonInput(preset)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                        cancelReasonInput === preset
+                          ? 'bg-rose-50 border-rose-300 text-rose-700'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <input
-                type="text"
-                value={cancelReasonInput}
-                onChange={(e) => setCancelReasonInput(e.target.value)}
-                maxLength={200}
-                placeholder="سبب الإلغاء (اختياري — مثال: اعتذار المحاضر أو تأجيل الموعد)"
-                className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-rose-400"
-              />
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={sessionUpdating}
-                  onClick={() =>
-                    handleUpdateSessionState('cancelled', cancelReasonInput)
-                  }
-                  className="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {sessionUpdating ? 'جاري الإلغاء...' : 'تأكيد إلغاء المحاضرة'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCancelPanelOpen(false);
-                    setCancelReasonInput('');
-                  }}
-                  className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
-                >
-                  تراجع
-                </button>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  type="text"
+                  value={cancelReasonInput}
+                  onChange={(e) => setCancelReasonInput(e.target.value)}
+                  maxLength={200}
+                  placeholder="سبب الإلغاء (اختياري — مثال: اعتذار المحاضر أو تأجيل الموعد)"
+                  className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-rose-400"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sessionUpdating}
+                    onClick={() =>
+                      handleUpdateSessionState('cancelled', cancelReasonInput)
+                    }
+                    className="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-[0.97] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {sessionUpdating ? 'جاري الإلغاء...' : 'تأكيد إلغاء المحاضرة'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelPanelOpen(false);
+                      setCancelReasonInput('');
+                    }}
+                    className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.97] text-slate-600 text-xs font-bold transition-all cursor-pointer"
+                  >
+                    تراجع
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Main Content Area: Strictly Gated by Lecture Status */}
@@ -1057,9 +1110,11 @@ export function DashboardAttendancePage({
                               {rate}%
                             </span>
                             <div className="w-24 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all ${rateStyle.bar}`}
-                                style={{ width: `${rate}%` }}
+                              <motion.div
+                                initial={{ scaleX: 0 }}
+                                animate={{ scaleX: rate / 100 }}
+                                transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+                                className={`h-full w-full origin-right rounded-full ${rateStyle.bar}`}
                               />
                             </div>
                             <span className="text-xs text-slate-500 font-medium tabular-nums">

@@ -42,3 +42,57 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes trainify-float-slow {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(8px, -12px, 0) scale(1.04);
+    }
+    100% {
+      transform: translate3d(-6px, 8px, 0) scale(0.98);
+    }
+  }
+
+  @keyframes trainify-float-reverse {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(-10px, 10px, 0) scale(0.97);
+    }
+    100% {
+      transform: translate3d(6px, -8px, 0) scale(1.03);
+    }
+  }
+
+  @keyframes trainify-gradient-shift {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  .animate-trainify-float {
+    animation: trainify-float-slow 11s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .animate-trainify-float-reverse {
+    animation: trainify-float-reverse 13s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .animate-trainify-gradient {
+    background-size: 180% 180%;
+    animation: trainify-gradient-shift 14s ease-in-out infinite;
+  }
+}
+

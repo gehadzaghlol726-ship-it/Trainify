@@ -6,6 +6,7 @@ import { CourseCard } from '../components/CourseCard';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Select, SelectOption } from '../components/ui/Select';
 import { Button } from '../components/ui/Button';
+import { ScrollReveal, StaggerGrid, StaggerItem } from '../components/ui/MotionPrimitives';
 import {
   CategoryFilterValue,
   StatusFilterValue,
@@ -62,14 +63,14 @@ export function CoursesPage({
   return (
     <div className="min-h-[75vh] bg-gradient-to-b from-[#D2DCF6] via-[#DCE3F7] to-[#D4DCF5]">
       {/* Page Header Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] text-white border-b border-[#2756CE]/50">
+      <section className="relative overflow-hidden bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] animate-trainify-gradient text-white border-b border-[#2756CE]/50">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full bg-[#6C4CE0]/25 blur-3xl"
+          className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full bg-[#6C4CE0]/25 blur-3xl animate-trainify-float"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-[#F5B841]/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-[#F5B841]/15 blur-3xl animate-trainify-float-reverse"
         />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-4">
@@ -170,18 +171,23 @@ export function CoursesPage({
 
         {/* Courses Grid or Empty State */}
         {courses.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
+          <StaggerGrid
+            immediate
+            key={`${categoryFilter}-${statusFilter}-${searchQuery}`}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch"
+          >
             {courses.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                enrollmentStatus={enrollmentStatusMap?.[course.id]}
-                onNavigateCourse={onNavigateCourse}
-              />
+              <StaggerItem key={course.id} className="h-full">
+                <CourseCard
+                  course={course}
+                  enrollmentStatus={enrollmentStatusMap?.[course.id]}
+                  onNavigateCourse={onNavigateCourse}
+                />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         ) : (
-          <div className="bg-[#EAEFFB] rounded-2xl border border-[#BAC6EA] p-12 text-center space-y-5 shadow-xs max-w-xl mx-auto">
+          <ScrollReveal className="bg-[#EAEFFB] rounded-2xl border border-[#BAC6EA] p-12 text-center space-y-5 shadow-xs max-w-xl mx-auto">
             <div className="w-14 h-14 rounded-2xl bg-[#D2DCF6] text-[#1546C2] flex items-center justify-center mx-auto">
               <SearchX size={28} aria-hidden="true" />
             </div>
@@ -200,7 +206,7 @@ export function CoursesPage({
                 <span>إعادة ضبط الفلاتر</span>
               </Button>
             </div>
-          </div>
+          </ScrollReveal>
         )}
       </section>
     </div>

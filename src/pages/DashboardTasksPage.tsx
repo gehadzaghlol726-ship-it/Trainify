@@ -34,7 +34,15 @@ import {
   TaskPriority,
   TaskStatus,
 } from '../types/database';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  SPRING_GENTLE,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardTasksPageProps {
   courses: Course[];
@@ -486,47 +494,69 @@ export function DashboardTasksPage({
       </div>
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              {isAdmin ? 'إجمالي المهام' : 'مهامي المسندة'}
-            </p>
-            <p className="text-2xl font-extrabold text-[#14213D] tabular-nums mt-1">
-              {taskCounts.total}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
-            <ClipboardCheck size={20} aria-hidden="true" />
-          </div>
-        </div>
+      <StaggerGrid
+        immediate
+        staggerDelay={0.055}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+      >
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                {isAdmin ? 'إجمالي المهام' : 'مهامي المسندة'}
+              </p>
+              <p className="text-2xl font-extrabold text-[#14213D] tabular-nums mt-1">
+                <AnimatedNumber value={taskCounts.total} />
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+              <ClipboardCheck size={20} aria-hidden="true" />
+            </div>
+          </motion.div>
+        </StaggerItem>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              قيد التنفيذ والانتظار
-            </p>
-            <p className="text-2xl font-extrabold text-amber-700 tabular-nums mt-1">
-              {taskCounts.activeCount}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Clock size={20} aria-hidden="true" />
-          </div>
-        </div>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                قيد التنفيذ والانتظار
+              </p>
+              <p className="text-2xl font-extrabold text-amber-700 tabular-nums mt-1">
+                <AnimatedNumber value={taskCounts.activeCount} />
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+              <Clock size={20} aria-hidden="true" />
+            </div>
+          </motion.div>
+        </StaggerItem>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">تم الإنجاز</p>
-            <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
-              {taskCounts.doneCount}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <CheckCircle2 size={20} aria-hidden="true" />
-          </div>
-        </div>
-      </div>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500">تم الإنجاز</p>
+              <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
+                <AnimatedNumber value={taskCounts.doneCount} />
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+              <CheckCircle2 size={20} aria-hidden="true" />
+            </div>
+          </motion.div>
+        </StaggerItem>
+      </StaggerGrid>
 
       {/* Admin View Switcher + Filters */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -536,24 +566,42 @@ export function DashboardTasksPage({
               <button
                 type="button"
                 onClick={() => setActiveTab('tasks')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                className={`relative px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === 'tasks'
-                    ? 'bg-[#14213D] text-white shadow-2xs'
+                    ? 'text-white'
                     : 'text-slate-600 hover:text-[#14213D]'
                 }`}
               >
-                مهام اللجنة
+                {activeTab === 'tasks' && (
+                  <motion.span
+                    layoutId="tasks-admin-tab"
+                    transition={SPRING_GENTLE}
+                    className="absolute inset-0 rounded-lg bg-[#14213D] shadow-2xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">مهام اللجنة</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('evaluations')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                className={`relative px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === 'evaluations'
-                    ? 'bg-[#14213D] text-white shadow-2xs'
+                    ? 'text-white'
                     : 'text-slate-600 hover:text-[#14213D]'
                 }`}
               >
-                تقييم الأداء والالتزام ({evaluations.length})
+                {activeTab === 'evaluations' && (
+                  <motion.span
+                    layoutId="tasks-admin-tab"
+                    transition={SPRING_GENTLE}
+                    className="absolute inset-0 rounded-lg bg-[#14213D] shadow-2xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">
+                  تقييم الأداء والالتزام ({evaluations.length})
+                </span>
               </button>
             </div>
           )}
@@ -568,20 +616,31 @@ export function DashboardTasksPage({
                     { key: 'todo', label: 'الانتظار' },
                     { key: 'done', label: 'تم الإنجاز' },
                   ] as const
-                ).map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setStatusFilter(item.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      statusFilter === item.key
-                        ? 'bg-white text-[#14213D] shadow-2xs'
-                        : 'text-slate-600 hover:text-[#14213D]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                ).map((item) => {
+                  const active = statusFilter === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setStatusFilter(item.key)}
+                      className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[#14213D]'
+                          : 'text-slate-600 hover:text-[#14213D]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="tasks-status-tab"
+                          transition={SPRING_GENTLE}
+                          className="absolute inset-0 rounded-lg bg-white shadow-2xs"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {isAdmin && (
@@ -931,21 +990,32 @@ export function DashboardTasksPage({
       )}
 
       {/* Admin-Only Create Task Modal */}
-      {isAdmin && taskModalOpen && (
-        <div
-          dir="rtl"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-task-title"
-          className="fixed inset-0 z-50 flex justify-end"
-        >
+      <AnimatePresence>
+        {isAdmin && taskModalOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/55"
-            onClick={() => {
-              if (!taskSaving) setTaskModalOpen(false);
-            }}
-          />
-          <div className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col">
+            dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-task-title"
+            className="fixed inset-0 z-50 flex justify-end"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
+              onClick={() => {
+                if (!taskSaving) setTaskModalOpen(false);
+              }}
+            />
+            <motion.div
+              initial={{ x: -460 }}
+              animate={{ x: 0 }}
+              exit={{ x: -460 }}
+              transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
+            >
             <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">
               <div>
                 <h3
@@ -1138,26 +1208,38 @@ export function DashboardTasksPage({
                 )}
               </Button>
             </div>
-          </div>
+          </motion.div>
         </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Admin-Only Record Evaluation Modal */}
-      {isAdmin && evalModalOpen && (
-        <div
-          dir="rtl"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-eval-title"
-          className="fixed inset-0 z-50 flex justify-end"
-        >
+      <AnimatePresence>
+        {isAdmin && evalModalOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/55"
-            onClick={() => {
-              if (!evalSaving) setEvalModalOpen(false);
-            }}
-          />
-          <div className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col">
+            dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-eval-title"
+            className="fixed inset-0 z-50 flex justify-end"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
+              onClick={() => {
+                if (!evalSaving) setEvalModalOpen(false);
+              }}
+            />
+            <motion.div
+              initial={{ x: -460 }}
+              animate={{ x: 0 }}
+              exit={{ x: -460 }}
+              transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
+            >
             <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">
               <div>
                 <h3
@@ -1318,9 +1400,10 @@ export function DashboardTasksPage({
                 )}
               </Button>
             </div>
-          </div>
+          </motion.div>
         </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrandLogo } from './BrandLogo';
+import { ScrollReveal } from './ui/MotionPrimitives';
 
 interface FooterProps {
   onNavigateHome: (e: React.MouseEvent) => void;
@@ -17,7 +18,7 @@ export function Footer({
 }: FooterProps) {
   return (
     <footer className="bg-gradient-to-b from-[#0B1E49] to-[#071433] text-slate-300 border-t border-[#223978]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <ScrollReveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14" yOffset={12}>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/10">
           {/* Brand & Committee Overview */}
           <div className="md:col-span-5 space-y-4">
@@ -122,7 +123,7 @@ export function Footer({
           </p>
           <p className="text-slate-400">تعلّم • تطوّر • أنجز</p>
         </div>
-      </div>
+      </ScrollReveal>
     </footer>
   );
 }

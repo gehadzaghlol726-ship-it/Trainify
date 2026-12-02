@@ -5,6 +5,7 @@ import {
   PlayCircle,
   UserCheck,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import {
   canAccessDashboardSection,
   DashboardSectionId,
@@ -14,6 +15,12 @@ import {
 import { SEED_COURSE_RECORDS } from '../db/seedData';
 import { Course } from '../types/course';
 import { CourseRecord } from '../types/database';
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardHomePageProps {
   courses: Course[];
@@ -149,95 +156,126 @@ export function DashboardHomePage({
       </div>
 
       {/* 4 Clean KPI Cards */}
-      <section
-        aria-label="المؤشرات الرئيسية"
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
-      >
-        <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              {effectiveRole === 'instructor'
-                ? 'كورساتي المسندة'
-                : 'الكورسات والورش'}
-            </p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
-              {metrics.totalPrograms}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
-            <BookOpen size={18} aria-hidden="true" />
-          </div>
-        </div>
+      <section aria-label="المؤشرات الرئيسية">
+        <StaggerGrid
+          immediate
+          staggerDelay={0.055}
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        >
+          <StaggerItem>
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="group bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  {effectiveRole === 'instructor'
+                    ? 'كورساتي المسندة'
+                    : 'الكورسات والورش'}
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
+                  <AnimatedNumber value={metrics.totalPrograms} />
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                <BookOpen size={18} aria-hidden="true" />
+              </div>
+            </motion.div>
+          </StaggerItem>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              طلبات التسجيل
-            </p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
-              {effectiveRole === 'hse' ? 0 : totalRegistrationsCount}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0">
-            <UserCheck size={18} aria-hidden="true" />
-          </div>
-        </div>
+          <StaggerItem>
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="group bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  طلبات التسجيل
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
+                  <AnimatedNumber
+                    value={effectiveRole === 'hse' ? 0 : totalRegistrationsCount}
+                  />
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                <UserCheck size={18} aria-hidden="true" />
+              </div>
+            </motion.div>
+          </StaggerItem>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              البرامج الجارية / المتاحة
-            </p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
-              {metrics.ongoingCount}
-              <span className="text-sm font-semibold text-slate-400">
-                {' '}
-                · {metrics.openCount} متاح
-              </span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-[#14213D] text-[#F59E0B] flex items-center justify-center shrink-0">
-            <PlayCircle size={18} aria-hidden="true" />
-          </div>
-        </div>
+          <StaggerItem>
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="group bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  البرامج الجارية / المتاحة
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
+                  <AnimatedNumber value={metrics.ongoingCount} />
+                  <span className="text-sm font-semibold text-slate-400">
+                    {' '}
+                    · <AnimatedNumber value={metrics.openCount} /> متاح
+                  </span>
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#14213D] text-[#F59E0B] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+                <PlayCircle size={18} aria-hidden="true" />
+              </div>
+            </motion.div>
+          </StaggerItem>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              إنجاز المحاضرات
-            </p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
-              {metrics.completionPercent}%
-            </p>
-          </div>
+          <StaggerItem>
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  إنجاز المحاضرات
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#14213D] tabular-nums mt-1">
+                  <AnimatedNumber value={metrics.completionPercent} suffix="%" />
+                </p>
+              </div>
 
-          <div
-            className="relative w-12 h-12 flex items-center justify-center shrink-0"
-            aria-label={`نسبة إنجاز المحاضرات ${metrics.completionPercent}%`}
-          >
-            <svg className="w-12 h-12 -rotate-90" viewBox="0 0 52 52">
-              <circle
-                cx="26"
-                cy="26"
-                r={circleRadius}
-                stroke="#E2E8F0"
-                strokeWidth="4.5"
-                fill="none"
-              />
-              <circle
-                cx="26"
-                cy="26"
-                r={circleRadius}
-                stroke="#2563EB"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                fill="none"
-                strokeDasharray={circleCircumference}
-                strokeDashoffset={circleOffset}
-              />
-            </svg>
-          </div>
-        </div>
+              <div
+                className="relative w-12 h-12 flex items-center justify-center shrink-0"
+                aria-label={`نسبة إنجاز المحاضرات ${metrics.completionPercent}%`}
+              >
+                <svg className="w-12 h-12 -rotate-90" viewBox="0 0 52 52">
+                  <circle
+                    cx="26"
+                    cy="26"
+                    r={circleRadius}
+                    stroke="#E2E8F0"
+                    strokeWidth="4.5"
+                    fill="none"
+                  />
+                  <motion.circle
+                    cx="26"
+                    cy="26"
+                    r={circleRadius}
+                    stroke="#2563EB"
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    fill="none"
+                    strokeDasharray={circleCircumference}
+                    initial={{ strokeDashoffset: circleCircumference }}
+                    animate={{ strokeDashoffset: circleOffset }}
+                    transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
+                  />
+                </svg>
+              </div>
+            </motion.div>
+          </StaggerItem>
+        </StaggerGrid>
       </section>
 
       {/* Compact Our Steps Workflow Strip */}
@@ -264,9 +302,9 @@ export function DashboardHomePage({
                     onNavigateSection(step.targetSection, step.targetPath);
                   }
                 }}
-                className={`text-right px-3.5 py-3 rounded-lg border transition-colors flex items-center justify-between gap-2 ${
+                className={`text-right px-3.5 py-3 rounded-lg border transition-all duration-200 flex items-center justify-between gap-2 ${
                   canClick
-                    ? 'bg-slate-50/70 border-slate-200 hover:bg-blue-50/60 hover:border-[#2563EB]/50 cursor-pointer'
+                    ? 'bg-slate-50/70 border-slate-200 hover:bg-blue-50/60 hover:border-[#2563EB]/50 hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0 active:scale-[0.98] cursor-pointer'
                     : 'bg-slate-50/40 border-slate-100 opacity-60 cursor-default'
                 }`}
               >
@@ -297,10 +335,14 @@ export function DashboardHomePage({
               onClick={() =>
                 onNavigateSection('courses', '/dashboard/courses')
               }
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
+              className="group inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
             >
               <span>إدارة الكورسات</span>
-              <ArrowLeft size={13} aria-hidden="true" />
+              <ArrowLeft
+                size={13}
+                aria-hidden="true"
+                className="transition-transform duration-200 group-hover:-translate-x-1"
+              />
             </button>
           )}
         </div>
@@ -328,9 +370,11 @@ export function DashboardHomePage({
 
                 <div className="flex items-center gap-3 sm:w-52 shrink-0">
                   <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#2563EB] rounded-full"
-                      style={{ width: `${pct}%` }}
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: pct / 100 }}
+                      transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+                      className="h-full w-full origin-right bg-[#2563EB] rounded-full"
                     />
                   </div>
                   <span className="font-mono text-xs font-bold text-slate-600 tabular-nums w-12 text-left">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   Check,
@@ -22,6 +23,7 @@ import {
 } from '../../types/course';
 import { CommitteeMemberRecord, CourseRecord } from '../../types/database';
 import { Button } from '../ui/Button';
+import { EASE_OUT_EXPO } from '../ui/MotionPrimitives';
 
 interface CourseFormModalProps {
   isOpen: boolean;
@@ -176,8 +178,6 @@ export function CourseFormModal({
     [totalLectures, completedLectures]
   );
 
-  if (!isOpen) return null;
-
   const toggleInstructor = (memberId: string) => {
     setSelectedInstructorIds((prev) =>
       prev.includes(memberId)
@@ -260,23 +260,35 @@ export function CourseFormModal({
   };
 
   return (
-    <div
-      dir="rtl"
-      className="fixed inset-0 z-50 flex justify-end"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="course-modal-title"
-    >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-900/55 transition-opacity"
-        onClick={() => {
-          if (!saving) onClose();
-        }}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="course-modal-title"
+        >
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
+            onClick={() => {
+              if (!saving) onClose();
+            }}
+          />
 
-      {/* Slide-over Drawer Panel */}
-      <div className="relative z-10 w-full max-w-2xl bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col">
+          {/* Slide-over Drawer Panel */}
+          <motion.div
+            initial={{ x: -460, opacity: 0.9 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -460, opacity: 0.9 }}
+            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+            className="relative z-10 w-full max-w-2xl bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
+          >
         {/* Drawer Header */}
         <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">
           <div>
@@ -661,8 +673,10 @@ export function CourseFormModal({
               </>
             )}
           </Button>
+          </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

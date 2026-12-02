@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   Award,
@@ -18,6 +19,7 @@ import {
 import { Course } from '../../types/course';
 import { CertificateRecord, EnrollmentRecord } from '../../types/database';
 import { Button } from '../ui/Button';
+import { EASE_OUT_EXPO } from '../ui/MotionPrimitives';
 
 interface IssueCertificateModalProps {
   isOpen: boolean;
@@ -182,8 +184,6 @@ export function IssueCertificateModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, saving, onClose]);
 
-  if (!isOpen) return null;
-
   const selectedEnrollment = courseStudents.find(
     (item) => item.studentUid === studentUid
   );
@@ -341,21 +341,33 @@ export function IssueCertificateModal({
   };
 
   return (
-    <div
-      dir="rtl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="issue-cert-title"
-      className="fixed inset-0 z-50 flex justify-end"
-    >
-      <div
-        className="fixed inset-0 bg-slate-900/55 transition-opacity"
-        onClick={() => {
-          if (!saving) onClose();
-        }}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="issue-cert-title"
+          className="fixed inset-0 z-50 flex justify-end"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
+            onClick={() => {
+              if (!saving) onClose();
+            }}
+          />
 
-      <div className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col">
+          <motion.div
+            initial={{ x: -420, opacity: 0.9 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -420, opacity: 0.9 }}
+            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+            className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
+          >
         {/* Header */}
         <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">
           <div>
@@ -732,8 +744,10 @@ export function IssueCertificateModal({
               </>
             )}
           </Button>
+          </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

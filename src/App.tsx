@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Info, X } from 'lucide-react';
+import { EASE_OUT_EXPO, PageTransition } from './components/ui/MotionPrimitives';
 import { COURSES_DATA } from './data/courses';
 import { useAuth } from './auth/AuthContext';
 import { getRoleArabicLabel } from './auth/googleAuth';
@@ -633,10 +635,185 @@ export default function App() {
           )}
         </DashboardGuard>
 
+        <AnimatePresence>
+          {noticeMessage && (
+            <motion.div
+              key="dashboard-toast"
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="fixed bottom-5 left-5 z-50 max-w-sm bg-[#0B1E49] text-white px-4 py-3.5 rounded-xl shadow-lg border border-[#6C4CE0]/50 flex items-start gap-3"
+            >
+              <Info
+                size={18}
+                className="text-[#F5B841] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <p className="text-xs sm:text-sm leading-relaxed flex-1">
+                {noticeMessage}
+              </p>
+              <button
+                type="button"
+                onClick={() => setNoticeMessage(null)}
+                aria-label="إغلاق التنبيه"
+                className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#DCE3F7] text-[#0B1E49]">
+      <Header
+        activePage={route.page}
+        currentUser={session?.user ?? null}
+        onNavigateHome={handleNavigateHome}
+        onNavigateCourses={(e) => handleNavigateCourses(e, 'all', '/courses')}
+        onLoginClick={handleLoginClick}
+        onNavigateProtectedRoute={handleProtectedRouteClick}
+        onLogout={handleLogout}
+      />
+
+      <main className="flex-1">
+        <AnimatePresence mode="wait">
+          {route.page === 'home' && (
+            <PageTransition key="page-home">
+              <HeroSection
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onSearchSubmit={handleHeroSearchSubmit}
+                onExploreClick={(e) =>
+                  handleNavigateCourses(e, 'all', '/courses')
+                }
+              />
+
+              <CoursesSection
+                courses={filteredCourses}
+                enrollmentStatusMap={session ? enrollmentStatusMap : undefined}
+                searchQuery={searchQuery}
+                categoryFilter={categoryFilter}
+                statusFilter={statusFilter}
+                onCategoryChange={handleCategoryChange}
+                onStatusChange={setStatusFilter}
+                onResetFilters={handleResetFilters}
+                onNavigateCourse={handleNavigateCourseDetail}
+                onViewAllCourses={(e) =>
+                  handleNavigateCourses(e, 'all', '/courses')
+                }
+              />
+
+              <CategoriesSection
+                onSelectCategory={(e, filterKey, href) =>
+                  handleNavigateCourses(e, filterKey, href)
+                }
+              />
+
+              <HowToRegisterSection />
+            </PageTransition>
+          )}
+
+          {route.page === 'courses' && (
+            <PageTransition key="page-courses">
+              <CoursesPage
+                courses={filteredCourses}
+                enrollmentStatusMap={session ? enrollmentStatusMap : undefined}
+                totalCount={courses.length}
+                searchQuery={searchQuery}
+                categoryFilter={categoryFilter}
+                statusFilter={statusFilter}
+                onSearchChange={setSearchQuery}
+                onCategoryChange={handleCategoryChange}
+                onStatusChange={setStatusFilter}
+                onResetFilters={handleResetFilters}
+                onNavigateHome={handleNavigateHome}
+                onNavigateCourse={handleNavigateCourseDetail}
+              />
+            </PageTransition>
+          )}
+
+          {route.page === 'course-detail' && (
+            <PageTransition key={`page-course-${route.courseId}`}>
+              <CourseDetailPage
+                course={activeCourse}
+                existingEnrollment={activeCourseEnrollment}
+                onNavigateHome={handleNavigateHome}
+                onNavigateCourses={(e) =>
+                  handleNavigateCourses(e, 'all', '/courses')
+                }
+                onNavigateToLogin={handleNavigateToLoginForCourse}
+                onNavigateToStudent={(e) =>
+                  handleProtectedRouteClick(e, '/student')
+                }
+                onEnrollmentCreated={handleEnrollmentCreated}
+              />
+            </PageTransition>
+          )}
+
+          {route.page === 'login' && (
+            <PageTransition key="page-login">
+              <LoginPage
+                pendingCourse={pendingCourse}
+                onNavigateHome={handleNavigateHome}
+                onNavigateCourses={(e) =>
+                  handleNavigateCourses(e, 'all', '/courses')
+                }
+                onNavigateCourseDetail={(courseId) => {
+                  setPendingCourseId(null);
+                  handleNavigateCourseDetail(courseId);
+                }}
+                onNavigateProtectedRoute={handleProtectedRouteClick}
+              />
+            </PageTransition>
+          )}
+
+          {route.page === 'student' && session && (
+            <PageTransition key="page-student">
+              <StudentPage
+                courses={courses}
+                enrollments={studentEnrollments}
+                certificates={studentCertificates}
+                onNavigateHome={handleNavigateHome}
+                onNavigateCourses={(e) =>
+                  handleNavigateCourses(e, 'all', '/courses')
+                }
+                onNavigateCourse={handleNavigateCourseDetail}
+              />
+            </PageTransition>
+          )}
+        </AnimatePresence>
+      </main>
+
+      <Footer
+        onNavigateHome={handleNavigateHome}
+        onNavigateCategory={(e, filter) =>
+          handleNavigateCourses(
+            e,
+            filter,
+            filter === 'all' ? '/courses' : `/courses?category=${filter}`
+          )
+        }
+        onScrollToSection={handleScrollToSection}
+      />
+
+      {/* Non-intrusive Toast Notification */}
+      <AnimatePresence>
         {noticeMessage && (
-          <div
+          <motion.div
+            key="public-toast"
             role="status"
             aria-live="polite"
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
             className="fixed bottom-5 left-5 z-50 max-w-sm bg-[#0B1E49] text-white px-4 py-3.5 rounded-xl shadow-lg border border-[#6C4CE0]/50 flex items-start gap-3"
           >
             <Info
@@ -655,160 +832,9 @@ export default function App() {
             >
               <X size={16} />
             </button>
-          </div>
+          </motion.div>
         )}
-      </>
-    );
-  }
-
-  return (
-    <div className="min-h-screen flex flex-col bg-[#DCE3F7] text-[#0B1E49]">
-      <Header
-        activePage={route.page}
-        currentUser={session?.user ?? null}
-        onNavigateHome={handleNavigateHome}
-        onNavigateCourses={(e) => handleNavigateCourses(e, 'all', '/courses')}
-        onLoginClick={handleLoginClick}
-        onNavigateProtectedRoute={handleProtectedRouteClick}
-        onLogout={handleLogout}
-      />
-
-      <main className="flex-1">
-        {route.page === 'home' && (
-          <>
-            <HeroSection
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onSearchSubmit={handleHeroSearchSubmit}
-              onExploreClick={(e) =>
-                handleNavigateCourses(e, 'all', '/courses')
-              }
-            />
-
-            <CoursesSection
-              courses={filteredCourses}
-              enrollmentStatusMap={session ? enrollmentStatusMap : undefined}
-              searchQuery={searchQuery}
-              categoryFilter={categoryFilter}
-              statusFilter={statusFilter}
-              onCategoryChange={handleCategoryChange}
-              onStatusChange={setStatusFilter}
-              onResetFilters={handleResetFilters}
-              onNavigateCourse={handleNavigateCourseDetail}
-              onViewAllCourses={(e) =>
-                handleNavigateCourses(e, 'all', '/courses')
-              }
-            />
-
-            <CategoriesSection
-              onSelectCategory={(e, filterKey, href) =>
-                handleNavigateCourses(e, filterKey, href)
-              }
-            />
-
-            <HowToRegisterSection />
-          </>
-        )}
-
-        {route.page === 'courses' && (
-          <CoursesPage
-            courses={filteredCourses}
-            enrollmentStatusMap={session ? enrollmentStatusMap : undefined}
-            totalCount={courses.length}
-            searchQuery={searchQuery}
-            categoryFilter={categoryFilter}
-            statusFilter={statusFilter}
-            onSearchChange={setSearchQuery}
-            onCategoryChange={handleCategoryChange}
-            onStatusChange={setStatusFilter}
-            onResetFilters={handleResetFilters}
-            onNavigateHome={handleNavigateHome}
-            onNavigateCourse={handleNavigateCourseDetail}
-          />
-        )}
-
-        {route.page === 'course-detail' && (
-          <CourseDetailPage
-            course={activeCourse}
-            existingEnrollment={activeCourseEnrollment}
-            onNavigateHome={handleNavigateHome}
-            onNavigateCourses={(e) =>
-              handleNavigateCourses(e, 'all', '/courses')
-            }
-            onNavigateToLogin={handleNavigateToLoginForCourse}
-            onNavigateToStudent={(e) =>
-              handleProtectedRouteClick(e, '/student')
-            }
-            onEnrollmentCreated={handleEnrollmentCreated}
-          />
-        )}
-
-        {route.page === 'login' && (
-          <LoginPage
-            pendingCourse={pendingCourse}
-            onNavigateHome={handleNavigateHome}
-            onNavigateCourses={(e) =>
-              handleNavigateCourses(e, 'all', '/courses')
-            }
-            onNavigateCourseDetail={(courseId) => {
-              setPendingCourseId(null);
-              handleNavigateCourseDetail(courseId);
-            }}
-            onNavigateProtectedRoute={handleProtectedRouteClick}
-          />
-        )}
-
-        {route.page === 'student' && session && (
-          <StudentPage
-            courses={courses}
-            enrollments={studentEnrollments}
-            certificates={studentCertificates}
-            onNavigateHome={handleNavigateHome}
-            onNavigateCourses={(e) =>
-              handleNavigateCourses(e, 'all', '/courses')
-            }
-            onNavigateCourse={handleNavigateCourseDetail}
-          />
-        )}
-      </main>
-
-      <Footer
-        onNavigateHome={handleNavigateHome}
-        onNavigateCategory={(e, filter) =>
-          handleNavigateCourses(
-            e,
-            filter,
-            filter === 'all' ? '/courses' : `/courses?category=${filter}`
-          )
-        }
-        onScrollToSection={handleScrollToSection}
-      />
-
-      {/* Non-intrusive Toast Notification */}
-      {noticeMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 left-5 z-50 max-w-sm bg-[#0B1E49] text-white px-4 py-3.5 rounded-xl shadow-lg border border-[#6C4CE0]/50 flex items-start gap-3"
-        >
-          <Info
-            size={18}
-            className="text-[#F5B841] shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <p className="text-xs sm:text-sm leading-relaxed flex-1">
-            {noticeMessage}
-          </p>
-          <button
-            type="button"
-            onClick={() => setNoticeMessage(null)}
-            aria-label="إغلاق التنبيه"
-            className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      </AnimatePresence>
     </div>
   );
 }

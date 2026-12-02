@@ -5,6 +5,7 @@ import { EnrollmentStatus } from '../types/database';
 import { CourseCard } from './CourseCard';
 import { Select, SelectOption } from './ui/Select';
 import { Button } from './ui/Button';
+import { ScrollReveal, StaggerGrid, StaggerItem } from './ui/MotionPrimitives';
 
 export type CategoryFilterValue =
   | 'all'
@@ -66,7 +67,7 @@ export function CoursesSection({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Section Header & Filter Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <ScrollReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <h2
               id="latest-courses-heading"
@@ -119,27 +120,36 @@ export function CoursesSection({
               onClick={onViewAllCourses}
               variant="secondary"
               size="md"
+              className="group"
             >
               <span>صفحة الكورسات</span>
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowLeft
+                size={16}
+                className="transition-transform duration-150 group-hover:-translate-x-1"
+                aria-hidden="true"
+              />
             </Button>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Courses Grid or Empty State */}
         {courses.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
+          <StaggerGrid
+            key={`${categoryFilter}-${statusFilter}-${searchQuery}`}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch"
+          >
             {courses.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                enrollmentStatus={enrollmentStatusMap?.[course.id]}
-                onNavigateCourse={onNavigateCourse}
-              />
+              <StaggerItem key={course.id} className="h-full">
+                <CourseCard
+                  course={course}
+                  enrollmentStatus={enrollmentStatusMap?.[course.id]}
+                  onNavigateCourse={onNavigateCourse}
+                />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         ) : (
-          <div className="bg-[#EAEFFB] rounded-2xl border border-[#BAC6EA] p-10 sm:p-12 text-center space-y-4 shadow-xs">
+          <ScrollReveal className="bg-[#EAEFFB] rounded-2xl border border-[#BAC6EA] p-10 sm:p-12 text-center space-y-4 shadow-xs">
             <div className="w-12 h-12 rounded-xl bg-[#D2DCF6] text-[#1546C2] flex items-center justify-center mx-auto">
               <SearchX size={24} aria-hidden="true" />
             </div>
@@ -157,7 +167,7 @@ export function CoursesSection({
                 عرض جميع الكورسات والورش
               </Button>
             </div>
-          </div>
+          </ScrollReveal>
         )}
       </div>
     </section>

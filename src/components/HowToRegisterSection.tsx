@@ -1,6 +1,13 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Award, CheckSquare, Compass } from 'lucide-react';
 import { REGISTRATION_STEPS } from '../data/courses';
+import {
+  EASE_OUT_EXPO,
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+} from './ui/MotionPrimitives';
 
 const STEP_THEMES = [
   {
@@ -31,7 +38,7 @@ export function HowToRegisterSection() {
       className="py-16 sm:py-20 bg-gradient-to-b from-[#DCE3F7] to-[#D1DAF5]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="max-w-2xl space-y-2">
+        <ScrollReveal className="max-w-2xl space-y-2">
           <h2
             id="how-to-register-heading"
             className="text-2xl sm:text-3xl font-extrabold text-[#0B1E49]"
@@ -42,43 +49,46 @@ export function HowToRegisterSection() {
             ثلاث خطوات واضحة ومنظمة تبدأ من اختيار الكورس وتنتهي بانضمامك
             للمجموعة والحصول على شهادتك المعتمدة.
           </p>
-        </div>
+        </ScrollReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {REGISTRATION_STEPS.map((step, index) => {
             const theme = STEP_THEMES[index] || STEP_THEMES[0];
             const StepIcon = theme.Icon;
             return (
-              <div
-                key={step.number}
-                className={`relative bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] border-t-4 ${theme.topBorder} p-6 sm:p-7 shadow-xs flex flex-col justify-between transition-all duration-200 hover:bg-[#F0F4FD] hover:shadow-md`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <span
-                      className={`inline-flex items-center justify-center w-12 h-12 rounded-xl font-extrabold text-base tabular-nums ${theme.badge}`}
-                    >
-                      {step.number}
-                    </span>
-                    <div
-                      className={`w-10 h-10 rounded-lg border flex items-center justify-center ${theme.iconBox}`}
-                    >
-                      <StepIcon size={20} aria-hidden="true" />
+              <StaggerItem key={step.number} className="h-full">
+                <motion.div
+                  whileHover={{ y: -5 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                  className={`group relative h-full bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] border-t-4 ${theme.topBorder} p-6 sm:p-7 shadow-xs flex flex-col justify-between transition-colors transition-shadow duration-200 hover:bg-[#F0F4FD] hover:shadow-md`}
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <span
+                        className={`inline-flex items-center justify-center w-12 h-12 rounded-xl font-extrabold text-base tabular-nums transition-transform duration-200 group-hover:scale-105 ${theme.badge}`}
+                      >
+                        {step.number}
+                      </span>
+                      <div
+                        className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-transform duration-200 group-hover:rotate-6 group-hover:scale-110 ${theme.iconBox}`}
+                      >
+                        <StepIcon size={20} aria-hidden="true" />
+                      </div>
                     </div>
+
+                    <h3 className="text-lg font-bold text-[#0B1E49] leading-snug">
+                      {step.title}
+                    </h3>
+
+                    <p className="text-sm text-[#2D3E6B] leading-relaxed">
+                      {step.description}
+                    </p>
                   </div>
-
-                  <h3 className="text-lg font-bold text-[#0B1E49] leading-snug">
-                    {step.title}
-                  </h3>
-
-                  <p className="text-sm text-[#2D3E6B] leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
+                </motion.div>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
       </div>
     </section>
   );

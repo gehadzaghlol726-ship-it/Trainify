@@ -18,12 +18,20 @@ import {
 } from '../db/queries';
 import { Course } from '../types/course';
 import { CertificateRecord, EnrollmentRecord } from '../types/database';
+import { motion } from 'motion/react';
 import {
   CertificatePreviewModal,
   formatCertificateDateArabic,
 } from '../components/dashboard/CertificatePreviewModal';
 import { IssueCertificateModal } from '../components/dashboard/IssueCertificateModal';
 import { Button } from '../components/ui/Button';
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  SPRING_GENTLE,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardCertificatesPageProps {
   courses: Course[];
@@ -265,49 +273,71 @@ export function DashboardCertificatesPage({
       </div>
 
       {/* Concise 3-Card Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              الشهادات الصادرة
-            </p>
-            <p className="text-2xl font-extrabold text-[#14213D] tabular-nums mt-1">
-              {stats.issuedCount}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-            <Award size={20} aria-hidden="true" />
-          </div>
-        </div>
+      <StaggerGrid
+        immediate
+        staggerDelay={0.055}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+      >
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                الشهادات الصادرة
+              </p>
+              <p className="text-2xl font-extrabold text-[#14213D] tabular-nums mt-1">
+                <AnimatedNumber value={stats.issuedCount} />
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
+              <Award size={20} aria-hidden="true" />
+            </div>
+          </motion.div>
+        </StaggerItem>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              بانتظار الإصدار
-            </p>
-            <p className="text-2xl font-extrabold text-amber-700 tabular-nums mt-1">
-              {stats.pendingCount}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <FileCheck2 size={20} aria-hidden="true" />
-          </div>
-        </div>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                بانتظار الإصدار
+              </p>
+              <p className="text-2xl font-extrabold text-amber-700 tabular-nums mt-1">
+                <AnimatedNumber value={stats.pendingCount} />
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
+              <FileCheck2 size={20} aria-hidden="true" />
+            </div>
+          </motion.div>
+        </StaggerItem>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              مستحقون بحضور ≥ 75%
-            </p>
-            <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
-              {stats.eligibleCount}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <CheckCircle2 size={20} aria-hidden="true" />
-          </div>
-        </div>
-      </div>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                مستحقون بحضور ≥ 75%
+              </p>
+              <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
+                <AnimatedNumber value={stats.eligibleCount} />
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+              <CheckCircle2 size={20} aria-hidden="true" />
+            </div>
+          </motion.div>
+        </StaggerItem>
+      </StaggerGrid>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -319,20 +349,31 @@ export function DashboardCertificatesPage({
                 { key: 'pending_issue', label: 'بانتظار الإصدار' },
                 { key: 'issued', label: 'تم الإصدار' },
               ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setStatusFilter(tab.key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  statusFilter === tab.key
-                    ? 'bg-white text-[#14213D] shadow-2xs'
-                    : 'text-slate-600 hover:text-[#14213D]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ).map((tab) => {
+              const active = statusFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.key)}
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'text-[#14213D]'
+                      : 'text-slate-600 hover:text-[#14213D]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="certs-status-tab"
+                      transition={SPRING_GENTLE}
+                      className="absolute inset-0 rounded-lg bg-white shadow-2xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <select

@@ -19,7 +19,15 @@ import {
   saveCommitteeMember,
 } from '../db/queries';
 import { CommitteeMemberRecord } from '../types/database';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  SPRING_GENTLE,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardTeamPageProps {
   searchQuery: string;
@@ -241,34 +249,62 @@ export function DashboardTeamPage({
       </div>
 
       {/* Role Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <p className="text-xs font-semibold text-slate-500">الأعضاء النشطون</p>
-          <p className="text-2xl font-extrabold text-[#14213D] tabular-nums mt-1">
-            {roleCounts.total}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <p className="text-xs font-semibold text-slate-500">الإدارة العليا</p>
-          <p className="text-2xl font-extrabold text-[#7C3AED] tabular-nums mt-1">
-            {roleCounts.admin}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <p className="text-xs font-semibold text-slate-500">المحاضرون</p>
-          <p className="text-2xl font-extrabold text-[#2563EB] tabular-nums mt-1">
-            {roleCounts.instructor}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <p className="text-xs font-semibold text-slate-500">
-            خدمة العملاء والسلامة
-          </p>
-          <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
-            {roleCounts.supportAndHse}
-          </p>
-        </div>
-      </div>
+      <StaggerGrid
+        immediate
+        staggerDelay={0.055}
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <p className="text-xs font-semibold text-slate-500">الأعضاء النشطون</p>
+            <p className="text-2xl font-extrabold text-[#14213D] tabular-nums mt-1">
+              <AnimatedNumber value={roleCounts.total} />
+            </p>
+          </motion.div>
+        </StaggerItem>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <p className="text-xs font-semibold text-slate-500">الإدارة العليا</p>
+            <p className="text-2xl font-extrabold text-[#7C3AED] tabular-nums mt-1">
+              <AnimatedNumber value={roleCounts.admin} />
+            </p>
+          </motion.div>
+        </StaggerItem>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <p className="text-xs font-semibold text-slate-500">المحاضرون</p>
+            <p className="text-2xl font-extrabold text-[#2563EB] tabular-nums mt-1">
+              <AnimatedNumber value={roleCounts.instructor} />
+            </p>
+          </motion.div>
+        </StaggerItem>
+        <StaggerItem>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
+          >
+            <p className="text-xs font-semibold text-slate-500">
+              خدمة العملاء والسلامة
+            </p>
+            <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
+              <AnimatedNumber value={roleCounts.supportAndHse} />
+            </p>
+          </motion.div>
+        </StaggerItem>
+      </StaggerGrid>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -281,20 +317,31 @@ export function DashboardTeamPage({
               { key: 'support', label: 'خدمة العملاء' },
               { key: 'hse', label: 'السلامة HSE' },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setRoleFilter(tab.key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                roleFilter === tab.key
-                  ? 'bg-white text-[#14213D] shadow-2xs'
-                  : 'text-slate-600 hover:text-[#14213D]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const active = roleFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setRoleFilter(tab.key)}
+                className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[#14213D]'
+                    : 'text-slate-600 hover:text-[#14213D]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="team-role-tab"
+                    transition={SPRING_GENTLE}
+                    className="absolute inset-0 rounded-lg bg-white shadow-2xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative w-full lg:w-72">
@@ -426,22 +473,33 @@ export function DashboardTeamPage({
       </div>
 
       {/* Add / Edit Member Slide-over Modal */}
-      {modalOpen && (
-        <div
-          dir="rtl"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="team-modal-title"
-          className="fixed inset-0 z-50 flex justify-end"
-        >
+      <AnimatePresence>
+        {modalOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/55"
-            onClick={() => {
-              if (!saving) setModalOpen(false);
-            }}
-          />
+            dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="team-modal-title"
+            className="fixed inset-0 z-50 flex justify-end"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
+              onClick={() => {
+                if (!saving) setModalOpen(false);
+              }}
+            />
 
-          <div className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col">
+            <motion.div
+              initial={{ x: -460 }}
+              animate={{ x: 0 }}
+              exit={{ x: -460 }}
+              transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
+            >
             <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">
               <div>
                 <h3
@@ -642,9 +700,10 @@ export function DashboardTeamPage({
                 )}
               </Button>
             </div>
-          </div>
+          </motion.div>
         </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -26,8 +26,10 @@ import {
 import { SEED_COURSE_RECORDS } from '../db/seedData';
 import { Course, CourseStatusType } from '../types/course';
 import { CourseRecord } from '../types/database';
+import { motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
 import { CourseFormModal } from '../components/dashboard/CourseFormModal';
+import { EASE_OUT_EXPO, SPRING_GENTLE } from '../components/ui/MotionPrimitives';
 
 interface DashboardCoursesPageProps {
   courses: Course[];
@@ -324,13 +326,21 @@ export function DashboardCoursesPage({
                 key={tab.id}
                 type="button"
                 onClick={() => setCategoryFilter(tab.id)}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                className={`relative px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-white text-[#14213D] shadow-xs'
+                    ? 'text-[#14213D]'
                     : 'text-slate-600 hover:text-[#14213D]'
                 }`}
               >
-                {tab.label}
+                {active && (
+                  <motion.span
+                    layoutId="courses-category-tab"
+                    transition={SPRING_GENTLE}
+                    className="absolute inset-0 rounded-md bg-white shadow-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
@@ -465,7 +475,7 @@ export function DashboardCoursesPage({
                                 onClick={() => handleLectureDelta(course, -1)}
                                 aria-label={`تقليل المحاضرات المشروحة لكورس ${course.title}`}
                                 title="تقليل محاضرة مشروحة (-1)"
-                                className="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[#14213D] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 active:scale-90 text-[#14213D] flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <Minus size={13} />
                               </button>
@@ -482,7 +492,7 @@ export function DashboardCoursesPage({
                                 onClick={() => handleLectureDelta(course, 1)}
                                 aria-label={`زيادة المحاضرات المشروحة لكورس ${course.title}`}
                                 title="تسجيل شرح محاضرة جديدة (+1)"
-                                className="w-7 h-7 rounded-md border border-[#2563EB]/30 bg-blue-50 hover:bg-[#2563EB] text-[#2563EB] hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-md border border-[#2563EB]/30 bg-blue-50 hover:bg-[#2563EB] active:scale-90 text-[#2563EB] hover:text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <Plus size={13} />
                               </button>
@@ -494,9 +504,11 @@ export function DashboardCoursesPage({
                           </div>
 
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-[#2563EB] rounded-full transition-all duration-300"
-                              style={{ width: `${pct}%` }}
+                            <motion.div
+                              initial={false}
+                              animate={{ scaleX: pct / 100 }}
+                              transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+                              className="h-full w-full origin-right bg-[#2563EB] rounded-full"
                             />
                           </div>
                         </div>

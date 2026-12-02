@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowDownLeft, BookOpen, Cpu, ShieldCheck } from 'lucide-react';
 import { HERO_BANNER_IMAGE } from '../data/courses';
 import { Button } from './ui/Button';
 import { SearchInput } from './ui/SearchInput';
+import { EASE_OUT_EXPO } from './ui/MotionPrimitives';
 
 interface HeroSectionProps {
   searchQuery: string;
@@ -20,7 +22,7 @@ export function HeroSection({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-bl from-[#CBD6F5] via-[#DCE3F7] to-[#E6EAFA] border-b border-[#BDC8EA]">
+    <section className="relative overflow-hidden bg-gradient-to-bl from-[#CBD6F5] via-[#DCE3F7] to-[#E6EAFA] animate-trainify-gradient border-b border-[#BDC8EA]">
       {/* Moodboard-Inspired Navy & Gold Organic Sweep on Left Edge */}
       <svg
         aria-hidden="true"
@@ -48,20 +50,25 @@ export function HeroSection({
         />
       </svg>
 
-      {/* Ambient Cobalt & Violet Glows */}
+      {/* Ambient Cobalt & Violet Floating Glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 right-10 w-[380px] h-[380px] rounded-full bg-[#6C4CE0]/12 blur-3xl"
+        className="pointer-events-none absolute -top-20 right-10 w-[380px] h-[380px] rounded-full bg-[#6C4CE0]/14 blur-3xl animate-trainify-float"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 right-1/3 w-[340px] h-[340px] rounded-full bg-[#F5B841]/16 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 right-1/3 w-[340px] h-[340px] rounded-full bg-[#F5B841]/18 blur-3xl animate-trainify-float-reverse"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Primary Value Proposition & Search Controls */}
-          <div className="lg:col-span-7 space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
+            className="lg:col-span-7 space-y-6"
+          >
             <p className="text-sm font-bold text-[#1546C2] tracking-normal">
               لجنة التدريب والتطوير <span className="text-[#F5B841] mx-1">•</span> منصة{' '}
               <span className="text-[#6C4CE0] font-extrabold">Trainify</span>
@@ -107,26 +114,35 @@ export function HeroSection({
                 onClick={onExploreClick}
                 variant="primary"
                 size="lg"
-                className="sm:w-auto w-full shadow-sm"
+                className="group sm:w-auto w-full shadow-sm"
               >
                 <span>ابدأ الاستكشاف</span>
-                <ArrowDownLeft size={18} aria-hidden="true" />
+                <ArrowDownLeft
+                  size={18}
+                  className="transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:translate-y-0.5"
+                  aria-hidden="true"
+                />
               </Button>
             </form>
-          </div>
+          </motion.div>
 
           {/* Compact & Taller Hero Visual Card */}
-          <div className="lg:col-span-5">
-            <div className="relative max-w-md mx-auto lg:mr-auto lg:ml-0 rounded-2xl bg-[#E5E7F0] border border-[#BDC6E0] shadow-md overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, delay: 0.08, ease: EASE_OUT_EXPO }}
+            className="lg:col-span-5"
+          >
+            <div className="relative max-w-md mx-auto lg:mr-auto lg:ml-0 rounded-2xl bg-[#E5E7F0] border border-[#BDC6E0] shadow-md overflow-hidden transition-shadow duration-300 hover:shadow-lg">
               {/* Top Generated Architectural Banner */}
-              <div className="relative h-52 sm:h-56 bg-gradient-to-bl from-[#0B1E49] via-[#1546C2] to-[#6C4CE0] overflow-hidden">
+              <div className="relative h-52 sm:h-56 bg-gradient-to-bl from-[#0B1E49] via-[#1546C2] to-[#6C4CE0] overflow-hidden group">
                 {!heroImgFailed && (
                   <img
                     src={HERO_BANNER_IMAGE}
                     alt="منصة Trainify للتدريب والتطوير الهندسي والتقني"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
                 )}
                 <div
@@ -148,8 +164,8 @@ export function HeroSection({
 
               {/* Taller 3 Track Highlights on Slightly Darkened Off-White (#E5E7F0) */}
               <div className="p-5 sm:p-6 divide-y divide-[#CBD1E4] bg-[#E5E7F0]">
-                <div className="py-3.5 first:pt-0 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#D5DFFB] border border-[#B0C4F6] text-[#1546C2] flex items-center justify-center shrink-0">
+                <div className="group/item py-3.5 first:pt-0 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#D5DFFB] border border-[#B0C4F6] text-[#1546C2] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/item:scale-105 group-hover/item:-rotate-3">
                     <BookOpen size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -163,8 +179,8 @@ export function HeroSection({
                   </div>
                 </div>
 
-                <div className="py-3.5 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#E4DCFC] border border-[#C6B4F8] text-[#6C4CE0] flex items-center justify-center shrink-0">
+                <div className="group/item py-3.5 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#E4DCFC] border border-[#C6B4F8] text-[#6C4CE0] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/item:scale-105 group-hover/item:rotate-3">
                     <Cpu size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -178,8 +194,8 @@ export function HeroSection({
                   </div>
                 </div>
 
-                <div className="py-3.5 last:pb-0 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#FBE9BF] border border-[#F0C86E] text-[#92400E] flex items-center justify-center shrink-0">
+                <div className="group/item py-3.5 last:pb-0 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#FBE9BF] border border-[#F0C86E] text-[#92400E] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/item:scale-105 group-hover/item:-rotate-3">
                     <ShieldCheck size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -194,7 +210,7 @@ export function HeroSection({
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>
