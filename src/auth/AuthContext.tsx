@@ -11,6 +11,7 @@ import {
   resolveAndSyncGoogleAccount,
   saveStoredSession,
   signInAsDevRole,
+  signInWithEmailPassword,
   signInWithGoogleOAuth,
   signOutTrainify,
 } from './googleAuth';
@@ -19,6 +20,10 @@ interface AuthContextValue {
   session: AuthSession | null;
   loading: boolean;
   loginWithGoogle: () => Promise<AuthSession>;
+  loginWithEmailPassword: (
+    email: string,
+    password: string
+  ) => Promise<AuthSession>;
   loginAsDevRole: (role: UserRole) => Promise<AuthSession>;
   completeStudentProfile: (updates: {
     fullName: string;
@@ -56,16 +61,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser && firebaseUser.email) {
         const stored = loadStoredSession();
-        if (stored?.authMode === 'google_firebase' && stored.user.uid === firebaseUser.uid) {
+        if (
+          (stored?.authMode === 'google_firebase' ||
+            stored?.authMode === 'email_password') &&
+          stored.user.uid === firebaseUser.uid
+        ) {
           if (active) setSession(stored);
           return;
         }
         try {
+          const authMode =
+            firebaseUser.providerData[0]?.providerId === 'password'
+              ? 'email_password'
+              : 'google_firebase';
           const synced = await resolveAndSyncGoogleAccount({
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             displayName: firebaseUser.displayName,
-            authMode: 'google_firebase',
+            authMode,
           });
           if (active) setSession(synced);
         } catch (err) {
@@ -84,6 +97,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const nextSession = await signInWithGoogleOAuth();
+      setSession(nextSession);
+      return nextSession;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginWithEmailPassword = async (
+    email: string,
+    password: string
+  ): Promise<AuthSession> => {
+    setLoading(true);
+    try {
+      const nextSession = await signInWithEmailPassword(email, password);
       setSession(nextSession);
       return nextSession;
     } finally {
@@ -172,6 +199,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         session,
         loading,
         loginWithGoogle,
+        loginWithEmailPassword,
         loginAsDevRole,
         completeStudentProfile,
         saveProfileDetails,

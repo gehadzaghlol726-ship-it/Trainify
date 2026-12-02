@@ -1,11 +1,15 @@
 import {
   getRedirectResult,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
   findUserByEmail,
+  getCommitteeDirectory,
   getLocalCommitteeMembersSync,
   persistUserProfileDetails,
   upsertGoogleUser,
@@ -62,6 +66,13 @@ export const COMMITTEE_DIRECTORY_ACCOUNTS: CommitteeAccountPreset[] = [
     fullName: 'م/ جهاد زغلول',
     role: 'admin',
     title: 'مساعد رئيس اللجنة ومحاضر Front-End',
+  },
+  {
+    id: 'admin-shared',
+    email: 'admin@trainify.committee',
+    fullName: 'إدارة لجنة التدريب والتطوير',
+    role: 'admin',
+    title: 'الحساب الموحّد للإدارة العليا',
   },
 
   // المحاضرون والأعضاء (Instructors)
@@ -171,7 +182,7 @@ export const COMMITTEE_DIRECTORY_ACCOUNTS: CommitteeAccountPreset[] = [
 
 export interface AuthSession {
   user: UserProfile;
-  authMode: 'google_firebase' | 'dev_preview';
+  authMode: 'google_firebase' | 'email_password' | 'dev_preview';
   needsStudentCompletion: boolean;
   persistedToDb: boolean;
 }
@@ -270,13 +281,32 @@ export async function resolveAndSyncGoogleAccount(params: {
   uid: string;
   email: string;
   displayName?: string | null;
-  authMode: 'google_firebase' | 'dev_preview';
+  authMode: 'google_firebase' | 'email_password' | 'dev_preview';
 }): Promise<AuthSession> {
   const normalizedEmail = params.email.trim().toLowerCase();
   const existingUser = await findUserByEmail(normalizedEmail, params.uid);
   const uidSaved = readUidSavedProfile(params.uid);
   const lastVerified = readLastVerifiedForm();
-  const committeeMatch = matchCommitteeMemberByEmail(normalizedEmail);
+  let committeeMatch = matchCommitteeMemberByEmail(normalizedEmail);
+  if (!committeeMatch) {
+    try {
+      const remoteRoster = await getCommitteeDirectory(false);
+      const matched = remoteRoster.find(
+        (member) => member.email?.trim().toLowerCase() === normalizedEmail
+      );
+      if (matched) {
+        committeeMatch = {
+          id: matched.id,
+          email: matched.email || normalizedEmail,
+          fullName: matched.fullName,
+          role: matched.role,
+          title: matched.roleTitle,
+        };
+      }
+    } catch {
+      // Continue cleanly with static/local directory match
+    }
+  }
 
   const resolvedRole: UserRole =
     existingUser?.role ?? committeeMatch?.role ?? 'student';
@@ -364,17 +394,33 @@ export function formatGoogleAuthErrorMessage(err: unknown): string {
   ) {
     return 'تم إغلاق نافذة تسجيل الدخول قبل إتمام المصادقة. يمكنك المحاولة مرة أخرى.';
   }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'صيغة البريد الإلكتروني غير صحيحة.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'تم حظر المحاولات مؤقتاً لكثرة الطلبات. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'تم تعطيل هذا الحساب في إعدادات المصادقة.';
+  }
   if (code === 'auth/operation-not-allowed') {
-    return 'مزود تسجيل الدخول بحساب Google غير مفعّل في إعدادات Firebase Authentication.';
+    return 'طريقة تسجيل الدخول المطلوبة غير مفعّلة في إعدادات Firebase Authentication (يرجى تفعيل Google و Email/Password من Console).';
   }
   if (code === 'auth/network-request-failed') {
-    return 'تعذّر الاتصال بخوادم Google للمصادقة. تحقق من اتصال الإنترنت أو تعطيل مانع الإعلانات المؤقت.';
+    return 'تعذّر الاتصال بخوادم Firebase للمصادقة. تحقق من اتصال الإنترنت أو تعطيل مانع الإعلانات المؤقت.';
   }
 
   const rawMsg = err instanceof Error ? err.message : '';
   return code
-    ? `تعذّر إتمام المصادقة عبر Google (${code}). يرجى المحاولة مرة أخرى.`
-    : rawMsg || 'تعذّر إتمام المصادقة عبر Google حالياً. يرجى المحاولة مرة أخرى.';
+    ? `تعذّر إتمام المصادقة (${code}). يرجى المحاولة مرة أخرى.`
+    : rawMsg || 'تعذّر إتمام المصادقة حالياً. يرجى المحاولة مرة أخرى.';
 }
 
 /**
@@ -436,6 +482,50 @@ export async function signInWithGoogleOAuth(): Promise<AuthSession> {
     displayName: firebaseUser.displayName,
     authMode: 'google_firebase',
   });
+}
+
+/**
+ * Email + Password Sign-In for Admin / Committee shared account via Firebase Auth.
+ */
+export async function signInWithEmailPassword(
+  email: string,
+  password: string
+): Promise<AuthSession> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) {
+    throw new Error('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
+  }
+
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    normalizedEmail,
+    password
+  );
+  const firebaseUser = credential.user;
+
+  await firebaseUser.getIdToken();
+
+  return resolveAndSyncGoogleAccount({
+    uid: firebaseUser.uid,
+    email: firebaseUser.email || normalizedEmail,
+    displayName: firebaseUser.displayName,
+    authMode: 'email_password',
+  });
+}
+
+export async function sendAdminPasswordReset(email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) {
+    throw new Error('يرجى إدخال البريد الإلكتروني أولاً.');
+  }
+  await sendPasswordResetEmail(auth, normalizedEmail);
+}
+
+export async function resendAccountVerificationEmail(): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('لا توجد جلسة نشطة لإرسال رابط التأكيد.');
+  }
+  await sendEmailVerification(auth.currentUser);
 }
 
 /**

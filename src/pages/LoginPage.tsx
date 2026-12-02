@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Eye,
+  EyeOff,
   GraduationCap,
   LayoutDashboard,
+  Lock,
   LogOut,
   Mail,
   Phone,
@@ -15,7 +18,10 @@ import {
   getDefaultRouteForRole,
   getGoogleClientId,
   getRoleArabicLabel,
+  resendAccountVerificationEmail,
+  sendAdminPasswordReset,
 } from '../auth/googleAuth';
+import { auth } from '../lib/firebase';
 import { BrandLogo } from '../components/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { Chip, ChipVariant } from '../components/ui/Chip';
@@ -85,17 +91,89 @@ export function LoginPage({
   onNavigateCourseDetail,
   onNavigateProtectedRoute,
 }: LoginPageProps) {
-  const { session, loading, loginWithGoogle, logout } = useAuth();
+  const {
+    session,
+    loading,
+    loginWithGoogle,
+    loginWithEmailPassword,
+    logout,
+  } = useAuth();
   const [authError, setAuthError] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
 
   const customGoogleClientId = getGoogleClientId();
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
+    setResetMessage(null);
     try {
       await loginWithGoogle();
     } catch (err) {
       setAuthError(formatGoogleAuthErrorMessage(err));
+    }
+  };
+
+  const handleEmailPasswordSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setResetMessage(null);
+
+    const trimmedEmail = emailInput.trim();
+    if (!trimmedEmail || !passwordInput) {
+      setAuthError('يرجى إدخال البريد الإلكتروني وكلمة المرور أولاً.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      setAuthError('صيغة البريد الإلكتروني غير صحيحة.');
+      return;
+    }
+
+    try {
+      await loginWithEmailPassword(trimmedEmail, passwordInput);
+      setPasswordInput('');
+    } catch (err) {
+      setAuthError(formatGoogleAuthErrorMessage(err));
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    setAuthError(null);
+    setResetMessage(null);
+    if (!emailInput.trim()) {
+      setAuthError(
+        'اكتب البريد الإلكتروني أولاً ثم اضغط لإرسال رابط تعيين كلمة المرور.'
+      );
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      await sendAdminPasswordReset(emailInput);
+      setResetMessage(
+        'تم إرسال رابط تعيين/تغيير كلمة المرور إلى البريد الإلكتروني المحدد.'
+      );
+    } catch (err) {
+      setAuthError(formatGoogleAuthErrorMessage(err));
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setVerifyNotice(null);
+    try {
+      await resendAccountVerificationEmail();
+      setVerifyNotice(
+        'تم إرسال رابط تأكيد البريد الإلكتروني؛ افتح البريد ثم أعد تسجيل الدخول.'
+      );
+    } catch (err) {
+      setVerifyNotice(formatGoogleAuthErrorMessage(err));
     }
   };
 
@@ -104,6 +182,13 @@ export function LoginPage({
     : '/student';
   const roleDestinationLabel =
     session?.user.role === 'student' ? 'بوابة الطالب' : 'لوحة الإدارة';
+
+  const isEmailUnverified = Boolean(
+    session &&
+      session.authMode === 'email_password' &&
+      auth.currentUser &&
+      !auth.currentUser.emailVerified
+  );
 
   return (
     <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
@@ -139,24 +224,24 @@ export function LoginPage({
                 <h1 className="text-xl sm:text-2xl font-extrabold text-white">
                   {session
                     ? 'مرحباً بك في منصة Trainify'
-                    : 'تسجيل الدخول بحساب جوجل'}
+                    : 'تسجيل الدخول إلى المنصة'}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                   {session
                     ? 'تم تسجيل دخولك بنجاح ومزامنة حسابك وفق صلاحياتك المعتمدة في لجنة التدريب والتطوير.'
-                    : 'سجّل الدخول مباشرة بحساب جوجل للوصول إلى بوابة الطالب أو لوحة الإدارة والمتابعة.'}
+                    : 'سجّل الدخول بحساب جوجل، أو عبر البريد الإلكتروني وكلمة المرور للإدارة.'}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="p-6 sm:p-7 space-y-5">
-            {/* State 1: Signed Out — Google Sign-In Only */}
+            {/* State 1: Signed Out */}
             {!session && (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 {pendingCourse && (
                   <div className="rounded-xl border border-[#A7BDF8] bg-[#DCE5FD] px-4 py-3 text-xs text-[#0B1E49] leading-relaxed">
-                    سجّل الدخول بحساب جوجل للمتابعة وإرسال طلب التسجيل في{' '}
+                    سجّل الدخول للمتابعة وإرسال طلب التسجيل في{' '}
                     <strong>{pendingCourse.title}</strong>.
                   </div>
                 )}
@@ -164,9 +249,18 @@ export function LoginPage({
                 {authError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-amber-300 bg-[#FEF0C7] px-4 py-3 text-xs text-[#92400E] leading-relaxed"
+                    className="rounded-xl border border-amber-300 bg-[#FEF0C7] px-4 py-3 text-xs text-[#92400E] leading-relaxed font-medium"
                   >
                     {authError}
+                  </div>
+                )}
+
+                {resetMessage && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 leading-relaxed font-medium"
+                  >
+                    {resetMessage}
                   </div>
                 )}
 
@@ -185,6 +279,123 @@ export function LoginPage({
                   </span>
                 </button>
 
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-[#BCC7EA]" />
+                  <span className="shrink mx-3 text-[11px] font-bold text-[#475782]">
+                    أو دخول الإدارة بالبريد وكلمة المرور
+                  </span>
+                  <div className="flex-grow border-t border-[#BCC7EA]" />
+                </div>
+
+                {/* Visible Email & Password Form */}
+                <form
+                  onSubmit={handleEmailPasswordSignIn}
+                  noValidate
+                  className="space-y-3.5"
+                >
+                  <div>
+                    <label
+                      htmlFor="login-email"
+                      className="block text-xs font-bold text-[#0B1E49] mb-1"
+                    >
+                      البريد الإلكتروني
+                    </label>
+                    <div className="relative">
+                      <Mail
+                        size={15}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#1546C2]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="login-email"
+                        type="email"
+                        dir="ltr"
+                        autoComplete="username"
+                        value={emailInput}
+                        onChange={(e) => {
+                          setEmailInput(e.target.value);
+                          if (authError) setAuthError(null);
+                        }}
+                        placeholder="admin@trainify.committee"
+                        className="w-full h-10 pr-9 pl-3 text-left rounded-xl bg-[#F5F7FE] border border-[#BCC7EA] text-sm text-[#0B1E49] placeholder:text-slate-400 focus:outline-none focus:border-[#1546C2] focus:ring-2 focus:ring-[#1546C2]/20"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="login-password"
+                      className="block text-xs font-bold text-[#0B1E49] mb-1"
+                    >
+                      كلمة المرور
+                    </label>
+                    <div className="relative">
+                      <Lock
+                        size={15}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#1546C2]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="login-password"
+                        type={showPassword ? 'text' : 'password'}
+                        dir="ltr"
+                        autoComplete="current-password"
+                        value={passwordInput}
+                        onChange={(e) => {
+                          setPasswordInput(e.target.value);
+                          if (authError) setAuthError(null);
+                        }}
+                        placeholder="••••••••"
+                        className="w-full h-10 pr-9 pl-9 text-left rounded-xl bg-[#F5F7FE] border border-[#BCC7EA] text-sm text-[#0B1E49] placeholder:text-slate-400 focus:outline-none focus:border-[#1546C2] focus:ring-2 focus:ring-[#1546C2]/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={
+                          showPassword
+                            ? 'إخفاء كلمة المرور'
+                            : 'إظهار كلمة المرور'
+                        }
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#475782] hover:text-[#0B1E49] cursor-pointer"
+                      >
+                        {showPassword ? (
+                          <EyeOff size={15} aria-hidden="true" />
+                        ) : (
+                          <Eye size={15} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    disabled={loading}
+                    className="w-full"
+                  >
+                    <ShieldCheck size={16} aria-hidden="true" />
+                    <span>
+                      {loading
+                        ? 'جاري التحقق من البيانات...'
+                        : 'تسجيل الدخول'}
+                    </span>
+                  </Button>
+
+                  <div className="text-center pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => void handlePasswordReset()}
+                      disabled={resetLoading}
+                      className="text-[11px] font-semibold text-[#1546C2] hover:underline cursor-pointer disabled:opacity-60"
+                    >
+                      {resetLoading
+                        ? 'جاري إرسال الرابط...'
+                        : 'تعيين أو تغيير كلمة المرور عبر البريد'}
+                    </button>
+                  </div>
+                </form>
+
                 <div className="rounded-xl bg-[#DCE3F7]/75 border border-[#BCC7EA] px-3.5 py-3 flex items-start gap-2.5">
                   <ShieldCheck
                     size={16}
@@ -192,8 +403,8 @@ export function LoginPage({
                     aria-hidden="true"
                   />
                   <p className="text-[11px] text-[#1E2F5A] leading-relaxed">
-                    بمجرد تسجيل الدخول بحساب جوجل يتم تفعيل حسابك وتوجيهك تلقائياً
-                    حسب صلاحياتك في المنصة.
+                    يتم التحقق من صحة بيانات الدخول تلقائياً وتوجيهك حسب
+                    صلاحياتك المعتمدة في المنصة.
                   </p>
                 </div>
               </div>
@@ -202,6 +413,29 @@ export function LoginPage({
             {/* State 2: Active Session Summary Card */}
             {session && (
               <div className="space-y-5">
+                {isEmailUnverified && (
+                  <div className="rounded-xl border border-amber-300 bg-[#FEF0C7] p-3.5 space-y-2 text-xs text-[#92400E]">
+                    <p className="leading-relaxed font-semibold">
+                      هذا البريد لم يتم تأكيده بعد في Firebase؛ لحفظ التعديلات في
+                      قاعدة البيانات يرجى تأكيد البريد الإلكتروني.
+                    </p>
+                    {verifyNotice && (
+                      <p className="text-[11px] text-[#0B1E49] font-semibold">
+                        {verifyNotice}
+                      </p>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleResendVerification()}
+                      className="bg-white"
+                    >
+                      إرسال رابط تأكيد البريد
+                    </Button>
+                  </div>
+                )}
+
                 <div className="rounded-xl bg-[#DCE3F7]/70 border border-[#BCC7EA] p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
