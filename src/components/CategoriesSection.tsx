@@ -4,8 +4,9 @@ import { ArrowLeft, BookOpen, Layers, Wrench } from 'lucide-react';
 import { CATEGORY_CARDS } from '../data/courses';
 import { CategoryCardData } from '../types/course';
 import {
-  EASE_OUT_EXPO,
-  ScrollReveal,
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
   StaggerGrid,
   StaggerItem,
 } from './ui/MotionPrimitives';
@@ -88,31 +89,43 @@ export function CategoriesSection({ onSelectCategory }: CategoriesSectionProps) 
       className="relative py-16 sm:py-20 bg-gradient-to-b from-[#CED8F4] to-[#DCE3F7] border-y border-[#B8C4E8]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <ScrollReveal className="max-w-2xl space-y-2">
-          <h2
-            id="categories-heading"
-            className="text-2xl sm:text-3xl font-extrabold text-[#0B1E49]"
-          >
-            تصفح حسب التصنيف
-          </h2>
-          <p className="text-sm sm:text-base text-[#2D3E6B] leading-relaxed">
-            اختر المسار الذي يناسب اهتماماتك، سواء كنت تبحث عن كورس تأسيسي
-            شامل أو ورشة عمل تطبيقية مكثفة.
-          </p>
-        </ScrollReveal>
+        <RevealSequence
+          staggerDelay={0.09}
+          delayChildren={0.04}
+          className="max-w-2xl space-y-2"
+        >
+          <RevealItem>
+            <h2
+              id="categories-heading"
+              className="text-2xl sm:text-3xl font-extrabold text-[#0B1E49]"
+            >
+              تصفح حسب التصنيف
+            </h2>
+          </RevealItem>
+          <RevealItem>
+            <p className="text-sm sm:text-base text-[#2D3E6B] leading-relaxed">
+              اختر المسار الذي يناسب اهتماماتك، سواء كنت تبحث عن كورس تأسيسي
+              شامل أو ورشة عمل تطبيقية مكثفة.
+            </p>
+          </RevealItem>
+        </RevealSequence>
 
-        <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StaggerGrid
+          staggerDelay={0.1}
+          delayChildren={0.14}
+          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+        >
           {CATEGORY_CARDS.map((card) => {
             const theme = CARD_THEMES[card.accent];
             return (
               <StaggerItem key={card.id} className="h-full">
                 <motion.div
-                  whileHover={{ y: -5 }}
-                  transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                  whileHover={{ y: -3 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
                   className={`group h-full flex flex-col justify-between rounded-2xl border p-6 shadow-sm transition-shadow duration-200 hover:shadow-md ${theme.container}`}
                 >
                   <div className="space-y-4">
-                    <div className="transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3 inline-block">
+                    <div className="inline-block">
                       <CategoryIcon name={card.iconName} className={theme.iconBox} />
                     </div>
 
@@ -136,12 +149,12 @@ export function CategoriesSection({ onSelectCategory }: CategoriesSectionProps) 
                       onClick={(e) =>
                         onSelectCategory(e, card.filterKey, card.href)
                       }
-                      className={`w-full inline-flex items-center justify-between px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${theme.cta}`}
+                      className={`w-full inline-flex items-center justify-between px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg transition-colors duration-200 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${theme.cta}`}
                     >
                       <span>استكشف</span>
                       <ArrowLeft
                         size={16}
-                        className="transition-transform duration-150 group-hover:-translate-x-1"
+                        className="transition-transform duration-200 group-hover:-translate-x-0.5"
                         aria-hidden="true"
                       />
                     </a>

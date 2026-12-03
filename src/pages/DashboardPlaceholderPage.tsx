@@ -16,7 +16,11 @@ import {
 } from '../auth/rolePermissions';
 import { motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
-import { EASE_OUT_EXPO } from '../components/ui/MotionPrimitives';
+import {
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardPlaceholderPageProps {
   section: Exclude<DashboardSectionId, 'overview'>;
@@ -86,41 +90,50 @@ export function DashboardPlaceholderPage({
   return (
     <div className="py-10">
       <motion.div
-        initial={{ opacity: 0, y: 12, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
-        className="bg-white rounded-xl border border-slate-200 p-8 sm:p-10 text-center max-w-lg mx-auto space-y-4 shadow-xs"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.44, ease: EASE_OUT_SMOOTH }}
+        className="bg-white rounded-xl border border-slate-200 p-8 sm:p-10 text-center max-w-lg mx-auto shadow-xs"
       >
-        <div
-          className={`w-12 h-12 rounded-xl mx-auto flex items-center justify-center border ${
-            section === 'hse'
-              ? 'bg-amber-50 border-amber-200 text-amber-700'
-              : 'bg-blue-50 border-blue-200 text-[#2563EB]'
-          }`}
+        <RevealSequence
+          immediate
+          staggerDelay={0.09}
+          delayChildren={0.06}
+          className="space-y-4"
         >
-          {meta.icon}
-        </div>
+          <RevealItem>
+            <div
+              className={`w-12 h-12 rounded-xl mx-auto flex items-center justify-center border ${
+                section === 'hse'
+                  ? 'bg-amber-50 border-amber-200 text-amber-700'
+                  : 'bg-blue-50 border-blue-200 text-[#2563EB]'
+              }`}
+            >
+              {meta.icon}
+            </div>
+          </RevealItem>
 
-        <div className="space-y-1.5">
-          <h1 className="text-lg font-extrabold text-[#14213D]">
-            {meta.headline || title}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            {meta.description}
-          </p>
-        </div>
+          <RevealItem className="space-y-1.5">
+            <h1 className="text-lg font-extrabold text-[#14213D]">
+              {meta.headline || title}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {meta.description}
+            </p>
+          </RevealItem>
 
-        <div className="pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onBackToOverview}
-          >
-            <ArrowRight size={15} aria-hidden="true" />
-            <span>العودة إلى نظرة عامة</span>
-          </Button>
-        </div>
+          <RevealItem className="pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onBackToOverview}
+            >
+              <ArrowRight size={15} aria-hidden="true" />
+              <span>العودة إلى نظرة عامة</span>
+            </Button>
+          </RevealItem>
+        </RevealSequence>
       </motion.div>
     </div>
   );

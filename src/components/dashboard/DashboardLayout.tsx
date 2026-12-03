@@ -24,9 +24,8 @@ import {
 import { getRoleArabicLabel } from '../../auth/googleAuth';
 import { BrandLogo } from '../BrandLogo';
 import {
-  EASE_OUT_EXPO,
+  EASE_OUT_SMOOTH,
   PageTransition,
-  SPRING_GENTLE,
 } from '../ui/MotionPrimitives';
 
 interface DashboardLayoutProps {
@@ -91,7 +90,7 @@ export function DashboardLayout({
         <a
           href="/"
           onClick={onNavigatePublicSite}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] rounded-lg transition-transform hover:scale-[1.02]"
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] rounded-lg transition-opacity hover:opacity-90"
           aria-label="Trainify - العودة للموقع العام"
         >
           <BrandLogo variant="dark" />
@@ -100,7 +99,7 @@ export function DashboardLayout({
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label="إغلاق القائمة الجانبية"
-          className="lg:hidden p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer active:scale-95"
+          className="lg:hidden p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
         >
           <X size={18} />
         </button>
@@ -134,14 +133,14 @@ export function DashboardLayout({
                   layoutId={
                     isMobile ? 'dashboard-nav-mobile' : 'dashboard-nav-desktop'
                   }
-                  transition={SPRING_GENTLE}
+                  transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                   className="absolute inset-0 rounded-lg bg-[#2563EB] shadow-xs"
                   aria-hidden="true"
                 />
               )}
               <span
-                className={`relative z-10 transition-transform duration-200 group-hover:scale-110 ${
-                  isActive ? 'text-[#F59E0B]' : 'text-slate-400'
+                className={`relative z-10 transition-colors duration-200 ${
+                  isActive ? 'text-[#F59E0B]' : 'text-slate-400 group-hover:text-white'
                 }`}
               >
                 {getNavIcon(item.id)}
@@ -169,7 +168,7 @@ export function DashboardLayout({
         <button
           type="button"
           onClick={onLogout}
-          className="group w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-rose-200 hover:bg-rose-500/20 hover:text-white transition-colors cursor-pointer active:scale-[0.98]"
+          className="group w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-rose-200 hover:bg-rose-500/20 hover:text-white transition-colors cursor-pointer"
         >
           <span>تسجيل الخروج</span>
           <LogOut
@@ -210,7 +209,7 @@ export function DashboardLayout({
               initial={{ x: 280 }}
               animate={{ x: 0 }}
               exit={{ x: 280 }}
-              transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+              transition={{ duration: 0.28, ease: EASE_OUT_SMOOTH }}
               className="relative z-10 w-64 max-w-[85vw] h-full shadow-xl"
             >
               {renderSidebarContent(true)}

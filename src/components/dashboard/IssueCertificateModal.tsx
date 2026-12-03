@@ -19,7 +19,7 @@ import {
 import { Course } from '../../types/course';
 import { CertificateRecord, EnrollmentRecord } from '../../types/database';
 import { Button } from '../ui/Button';
-import { EASE_OUT_EXPO } from '../ui/MotionPrimitives';
+import { EASE_OUT_SMOOTH } from '../ui/MotionPrimitives';
 
 interface IssueCertificateModalProps {
   isOpen: boolean;
@@ -362,10 +362,10 @@ export function IssueCertificateModal({
           />
 
           <motion.div
-            initial={{ x: -420, opacity: 0.9 }}
+            initial={{ x: -420, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -420, opacity: 0.9 }}
-            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+            exit={{ x: -420, opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT_SMOOTH }}
             className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
           >
         {/* Header */}

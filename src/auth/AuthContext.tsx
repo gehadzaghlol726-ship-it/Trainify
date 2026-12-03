@@ -19,6 +19,9 @@ import {
 interface AuthContextValue {
   session: AuthSession | null;
   loading: boolean;
+  authReady: boolean;
+  firebaseUid: string | null;
+  emailVerified: boolean;
   loginWithGoogle: () => Promise<AuthSession>;
   loginWithEmailPassword: (
     email: string,
@@ -49,31 +52,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadStoredSession()
   );
   const [loading, setLoading] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUid, setFirebaseUid] = useState<string | null>(
+    () => auth.currentUser?.uid ?? null
+  );
+  const [emailVerified, setEmailVerified] = useState<boolean>(
+    () => Boolean(auth.currentUser?.emailVerified)
+  );
 
   useEffect(() => {
     let active = true;
+
+    void auth
+      .authStateReady()
+      .then(() => {
+        if (!active) return;
+        setFirebaseUid(auth.currentUser?.uid ?? null);
+        setEmailVerified(Boolean(auth.currentUser?.emailVerified));
+        setAuthReady(true);
+      })
+      .catch(() => {
+        if (active) setAuthReady(true);
+      });
+
     void completeGoogleRedirectSignIn().then((redirectSession) => {
       if (active && redirectSession) {
         setSession(redirectSession);
+        setFirebaseUid(auth.currentUser?.uid ?? redirectSession.user.uid);
+        setEmailVerified(Boolean(auth.currentUser?.emailVerified));
       }
     });
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!active) return;
+      setFirebaseUid(firebaseUser?.uid ?? null);
+      setEmailVerified(Boolean(firebaseUser?.emailVerified));
+      setAuthReady(true);
+
       if (firebaseUser && firebaseUser.email) {
         const stored = loadStoredSession();
+        const authMode =
+          firebaseUser.providerData[0]?.providerId === 'password'
+            ? 'email_password'
+            : 'google_firebase';
+
         if (
           (stored?.authMode === 'google_firebase' ||
             stored?.authMode === 'email_password') &&
           stored.user.uid === firebaseUser.uid
         ) {
-          if (active) setSession(stored);
-          return;
+          setSession(stored);
         }
+
         try {
-          const authMode =
-            firebaseUser.providerData[0]?.providerId === 'password'
-              ? 'email_password'
-              : 'google_firebase';
           const synced = await resolveAndSyncGoogleAccount({
             uid: firebaseUser.uid,
             email: firebaseUser.email,
@@ -98,6 +129,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const nextSession = await signInWithGoogleOAuth();
       setSession(nextSession);
+      setFirebaseUid(auth.currentUser?.uid ?? nextSession.user.uid);
+      setEmailVerified(Boolean(auth.currentUser?.emailVerified));
+      setAuthReady(true);
       return nextSession;
     } finally {
       setLoading(false);
@@ -112,6 +146,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const nextSession = await signInWithEmailPassword(email, password);
       setSession(nextSession);
+      setFirebaseUid(auth.currentUser?.uid ?? nextSession.user.uid);
+      setEmailVerified(Boolean(auth.currentUser?.emailVerified));
+      setAuthReady(true);
       return nextSession;
     } finally {
       setLoading(false);
@@ -188,6 +225,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await signOutTrainify();
       setSession(null);
+      setFirebaseUid(null);
+      setEmailVerified(false);
     } finally {
       setLoading(false);
     }
@@ -198,6 +237,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         session,
         loading,
+        authReady,
+        firebaseUid,
+        emailVerified,
         loginWithGoogle,
         loginWithEmailPassword,
         loginAsDevRole,

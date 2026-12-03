@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Info, X } from 'lucide-react';
-import { EASE_OUT_EXPO, PageTransition } from './components/ui/MotionPrimitives';
+import { EASE_OUT_SMOOTH, PageTransition } from './components/ui/MotionPrimitives';
 import { COURSES_DATA } from './data/courses';
 import { useAuth } from './auth/AuthContext';
 import { getRoleArabicLabel } from './auth/googleAuth';
@@ -12,10 +12,12 @@ import {
   StaffDashboardRole,
 } from './auth/rolePermissions';
 import {
+  ensureSeedCatalogInFirestore,
   getCoursesAndWorkshops,
   getDashboardTotalRegistrationsCount,
   getStudentCertificates,
   getStudentEnrollments,
+  subscribeToStudentEnrollments,
 } from './db/queries';
 import { Course } from './types/course';
 import {
@@ -127,7 +129,7 @@ function getPendingCourseFromUrl(): string | null {
 }
 
 export default function App() {
-  const { session, logout } = useAuth();
+  const { session, authReady, firebaseUid, emailVerified, logout } = useAuth();
   const [courses, setCourses] = useState<Course[]>(COURSES_DATA);
   const [studentEnrollments, setStudentEnrollments] = useState<
     EnrollmentRecord[]
@@ -152,24 +154,56 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    void getCoursesAndWorkshops().then((data) => {
-      if (active && data.length > 0) {
-        setCourses(data);
+    const refreshCourses = () => {
+      void getCoursesAndWorkshops().then((data) => {
+        if (active) {
+          setCourses(data);
+        }
+      });
+    };
+
+    refreshCourses();
+
+    const handleFocusOrVisible = () => {
+      if (
+        typeof document === 'undefined' ||
+        document.visibilityState === 'visible'
+      ) {
+        refreshCourses();
       }
-    });
+    };
+
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+
     return () => {
       active = false;
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
     };
-  }, []);
+  }, [route.page]);
+
+  // Idempotently ensure core catalog docs exist in Firestore once verified Admin is active
+  useEffect(() => {
+    if (
+      authReady &&
+      firebaseUid &&
+      emailVerified &&
+      session?.user.role === 'admin'
+    ) {
+      void ensureSeedCatalogInFirestore();
+    }
+  }, [authReady, firebaseUid, emailVerified, session?.user.role]);
 
   // Reset preview role whenever user session changes
   useEffect(() => {
     setDashboardPreviewRole(null);
   }, [session?.user?.uid, session?.user?.role]);
 
-  // Load student enrollments & certificates when authenticated or switching back to /student
+  // Load & live-subscribe student enrollments & certificates once auth hydrates and on tab focus
   useEffect(() => {
-    if (!session?.user?.uid) {
+    const studentUid = session?.user?.uid;
+    if (!studentUid) {
       setStudentEnrollments([]);
       setStudentCertificates([]);
       setDashboardRegistrationsCount(0);
@@ -177,19 +211,51 @@ export default function App() {
     }
 
     let active = true;
-    void Promise.all([
-      getStudentEnrollments(session.user.uid, session.user),
-      getStudentCertificates(session.user.uid),
-    ]).then(([enrollments, certs]) => {
-      if (!active) return;
-      setStudentEnrollments(enrollments);
-      setStudentCertificates(certs);
-    });
+
+    const refreshStudentData = () => {
+      void Promise.all([
+        getStudentEnrollments(studentUid, session.user),
+        getStudentCertificates(studentUid),
+      ]).then(([enrollments, certs]) => {
+        if (!active) return;
+        setStudentEnrollments(enrollments);
+        setStudentCertificates(certs);
+      });
+    };
+
+    refreshStudentData();
+
+    let unsubscribeEnrollments: (() => void) | null = null;
+    if (authReady && firebaseUid === studentUid) {
+      unsubscribeEnrollments = subscribeToStudentEnrollments(
+        studentUid,
+        (liveEnrollments) => {
+          if (active) {
+            setStudentEnrollments(liveEnrollments);
+          }
+        }
+      );
+    }
+
+    const handleFocusOrVisible = () => {
+      if (
+        typeof document === 'undefined' ||
+        document.visibilityState === 'visible'
+      ) {
+        refreshStudentData();
+      }
+    };
+
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
 
     return () => {
       active = false;
+      unsubscribeEnrollments?.();
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
     };
-  }, [session?.user?.uid, route.page]);
+  }, [session?.user?.uid, route.page, authReady, firebaseUid]);
 
   const effectiveDashboardRole: StaffDashboardRole | null = useMemo(() => {
     if (!session || !isDashboardAllowedRole(session.user.role)) return null;
@@ -216,7 +282,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [effectiveDashboardRole, studentEnrollments.length]);
+  }, [effectiveDashboardRole, studentEnrollments.length, authReady, firebaseUid]);
 
   // Route Guard: protect /student & /dashboard* strictly
   useEffect(() => {
@@ -641,10 +707,10 @@ export default function App() {
               key="dashboard-toast"
               role="status"
               aria-live="polite"
-              initial={{ opacity: 0, y: 20, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.96 }}
-              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
               className="fixed bottom-5 left-5 z-50 max-w-sm bg-[#0B1E49] text-white px-4 py-3.5 rounded-xl shadow-lg border border-[#6C4CE0]/50 flex items-start gap-3"
             >
               <Info
@@ -810,10 +876,10 @@ export default function App() {
             key="public-toast"
             role="status"
             aria-live="polite"
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
             className="fixed bottom-5 left-5 z-50 max-w-sm bg-[#0B1E49] text-white px-4 py-3.5 rounded-xl shadow-lg border border-[#6C4CE0]/50 flex items-start gap-3"
           >
             <Info

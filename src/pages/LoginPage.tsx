@@ -14,8 +14,11 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  EASE_OUT_EXPO,
+  EASE_OUT_SMOOTH,
   LoadingDots,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   SuccessPulseBadge,
 } from '../components/ui/MotionPrimitives';
 import { useAuth } from '../auth/AuthContext';
@@ -200,7 +203,7 @@ export function LoginPage({
     <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md mx-auto space-y-5">
         {/* Back link */}
-        <div className="flex items-center justify-between">
+        <ScrollReveal immediate yOffset={10} className="flex items-center justify-between">
           <a
             href="/"
             onClick={onNavigateHome}
@@ -210,13 +213,13 @@ export function LoginPage({
             <span>العودة إلى الرئيسية</span>
           </a>
           <Chip variant="navy">المصادقة الموحّدة</Chip>
-        </div>
+        </ScrollReveal>
 
         {/* Central Auth Card */}
         <motion.div
-          initial={{ opacity: 0, y: 16, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.46, ease: EASE_OUT_SMOOTH }}
           className="bg-[#EAEFFB] border border-[#BCC7EA] rounded-2xl shadow-lg overflow-hidden flex flex-col"
         >
           {/* Card Brand Top Banner */}
@@ -229,46 +232,63 @@ export function LoginPage({
               aria-hidden="true"
               className="pointer-events-none absolute right-10 -bottom-12 w-36 h-36 rounded-full bg-[#F5B841]/20 blur-2xl animate-trainify-float-reverse"
             />
-            <div className="relative z-10 flex flex-col items-start gap-3">
-              <div className="flex items-center justify-between w-full gap-3">
+            <RevealSequence
+              immediate
+              staggerDelay={0.085}
+              delayChildren={0.06}
+              className="relative z-10 flex flex-col items-start gap-3"
+            >
+              <RevealItem className="flex items-center justify-between w-full gap-3">
                 <BrandLogo variant="dark" />
                 <AnimatePresence>
                   {session && (
                     <motion.div
                       key="login-success-badge"
-                      initial={{ opacity: 0, scale: 0.7 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.7 }}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.3, ease: EASE_OUT_SMOOTH }}
                     >
                       <SuccessPulseBadge size="sm" />
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </RevealItem>
               <div className="space-y-1.5">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-white">
-                  {session
-                    ? 'مرحباً بك في منصة Trainify'
-                    : 'تسجيل الدخول إلى المنصة'}
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  {session
-                    ? 'تم تسجيل دخولك بنجاح ومزامنة حسابك وفق صلاحياتك المعتمدة في لجنة التدريب والتطوير.'
-                    : 'سجّل الدخول بحساب جوجل، أو عبر البريد الإلكتروني وكلمة المرور للإدارة.'}
-                </p>
+                <RevealItem>
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-white">
+                    {session
+                      ? 'مرحباً بك في منصة Trainify'
+                      : 'تسجيل الدخول إلى المنصة'}
+                  </h1>
+                </RevealItem>
+                <RevealItem>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    {session
+                      ? 'تم تسجيل دخولك بنجاح ومزامنة حسابك وفق صلاحياتك المعتمدة في لجنة التدريب والتطوير.'
+                      : 'سجّل الدخول بحساب جوجل، أو عبر البريد الإلكتروني وكلمة المرور للإدارة.'}
+                  </p>
+                </RevealItem>
               </div>
-            </div>
+            </RevealSequence>
           </div>
 
           <div className="p-6 sm:p-7 space-y-5">
             {/* State 1: Signed Out */}
             {!session && (
-              <div className="space-y-4">
+              <RevealSequence
+                immediate
+                staggerDelay={0.085}
+                delayChildren={0.16}
+                className="space-y-4"
+              >
                 {pendingCourse && (
-                  <div className="rounded-xl border border-[#A7BDF8] bg-[#DCE5FD] px-4 py-3 text-xs text-[#0B1E49] leading-relaxed">
-                    سجّل الدخول للمتابعة وإرسال طلب التسجيل في{' '}
-                    <strong>{pendingCourse.title}</strong>.
-                  </div>
+                  <RevealItem>
+                    <div className="rounded-xl border border-[#A7BDF8] bg-[#DCE5FD] px-4 py-3 text-xs text-[#0B1E49] leading-relaxed">
+                      سجّل الدخول للمتابعة وإرسال طلب التسجيل في{' '}
+                      <strong>{pendingCourse.title}</strong>.
+                    </div>
+                  </RevealItem>
                 )}
 
                 <AnimatePresence>
@@ -276,10 +296,10 @@ export function LoginPage({
                     <motion.div
                       key="login-auth-error"
                       role="alert"
-                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
                       className="rounded-xl border border-amber-300 bg-[#FEF0C7] px-4 py-3 text-xs text-[#92400E] leading-relaxed font-medium"
                     >
                       {authError}
@@ -292,10 +312,10 @@ export function LoginPage({
                     <motion.div
                       key="login-reset-msg"
                       role="status"
-                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
                       className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 leading-relaxed font-medium flex items-center gap-2.5"
                     >
                       <SuccessPulseBadge size="sm" />
@@ -304,31 +324,36 @@ export function LoginPage({
                   )}
                 </AnimatePresence>
 
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  disabled={loading}
-                  data-google-client-id={customGoogleClientId || undefined}
-                  className="w-full flex items-center justify-center gap-3 px-4 py-3.5 rounded-xl bg-white hover:bg-slate-50 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-[#0B1E49] font-bold text-sm border border-[#BCC7EA] shadow-sm transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1546C2]"
-                >
-                  <GoogleLogoIcon />
-                  <span>
-                    {loading
-                      ? 'جاري الاتصال بحساب جوجل'
-                      : 'المتابعة بحساب جوجل (Continue with Google)'}
-                  </span>
-                  {loading && <LoadingDots colorClass="bg-[#1546C2]" />}
-                </button>
+                <RevealItem>
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={loading}
+                    data-google-client-id={customGoogleClientId || undefined}
+                    className="w-full flex items-center justify-center gap-3 px-4 py-3.5 rounded-xl bg-white hover:bg-slate-50 hover:-translate-y-0.5 active:translate-y-0 text-[#0B1E49] font-bold text-sm border border-[#BCC7EA] shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1546C2]"
+                  >
+                    <GoogleLogoIcon />
+                    <span>
+                      {loading
+                        ? 'جاري الاتصال بحساب جوجل'
+                        : 'المتابعة بحساب جوجل (Continue with Google)'}
+                    </span>
+                    {loading && <LoadingDots colorClass="bg-[#1546C2]" />}
+                  </button>
+                </RevealItem>
 
-                <div className="relative flex items-center py-1">
-                  <div className="flex-grow border-t border-[#BCC7EA]" />
-                  <span className="shrink mx-3 text-[11px] font-bold text-[#475782]">
-                    أو دخول الإدارة بالبريد وكلمة المرور
-                  </span>
-                  <div className="flex-grow border-t border-[#BCC7EA]" />
-                </div>
+                <RevealItem>
+                  <div className="relative flex items-center py-1">
+                    <div className="flex-grow border-t border-[#BCC7EA]" />
+                    <span className="shrink mx-3 text-[11px] font-bold text-[#475782]">
+                      أو دخول الإدارة بالبريد وكلمة المرور
+                    </span>
+                    <div className="flex-grow border-t border-[#BCC7EA]" />
+                  </div>
+                </RevealItem>
 
                 {/* Visible Email & Password Form */}
+                <RevealItem>
                 <form
                   onSubmit={handleEmailPasswordSignIn}
                   noValidate
@@ -435,52 +460,58 @@ export function LoginPage({
                     </button>
                   </div>
                 </form>
+                </RevealItem>
 
-                <div className="rounded-xl bg-[#DCE3F7]/75 border border-[#BCC7EA] px-3.5 py-3 flex items-start gap-2.5">
-                  <ShieldCheck
-                    size={16}
-                    className="text-[#1546C2] shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <p className="text-[11px] text-[#1E2F5A] leading-relaxed">
-                    يتم التحقق من صحة بيانات الدخول تلقائياً وتوجيهك حسب
-                    صلاحياتك المعتمدة في المنصة.
-                  </p>
-                </div>
-              </div>
+                <RevealItem>
+                  <div className="rounded-xl bg-[#DCE3F7]/75 border border-[#BCC7EA] px-3.5 py-3 flex items-start gap-2.5">
+                    <ShieldCheck
+                      size={16}
+                      className="text-[#1546C2] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <p className="text-[11px] text-[#1E2F5A] leading-relaxed">
+                      يتم التحقق من صحة بيانات الدخول تلقائياً وتوجيهك حسب
+                      صلاحياتك المعتمدة في المنصة.
+                    </p>
+                  </div>
+                </RevealItem>
+              </RevealSequence>
             )}
 
             {/* State 2: Active Session Summary Card */}
             {session && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              <RevealSequence
+                immediate
+                staggerDelay={0.085}
+                delayChildren={0.06}
                 className="space-y-5"
               >
                 {isEmailUnverified && (
-                  <div className="rounded-xl border border-amber-300 bg-[#FEF0C7] p-3.5 space-y-2 text-xs text-[#92400E]">
-                    <p className="leading-relaxed font-semibold">
-                      هذا البريد لم يتم تأكيده بعد في Firebase؛ لحفظ التعديلات في
-                      قاعدة البيانات يرجى تأكيد البريد الإلكتروني.
-                    </p>
-                    {verifyNotice && (
-                      <p className="text-[11px] text-[#0B1E49] font-semibold">
-                        {verifyNotice}
+                  <RevealItem>
+                    <div className="rounded-xl border border-amber-300 bg-[#FEF0C7] p-3.5 space-y-2 text-xs text-[#92400E]">
+                      <p className="leading-relaxed font-semibold">
+                        هذا البريد لم يتم تأكيده بعد في Firebase؛ لحفظ التعديلات في
+                        قاعدة البيانات يرجى تأكيد البريد الإلكتروني.
                       </p>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleResendVerification()}
-                      className="bg-white"
-                    >
-                      إرسال رابط تأكيد البريد
-                    </Button>
-                  </div>
+                      {verifyNotice && (
+                        <p className="text-[11px] text-[#0B1E49] font-semibold">
+                          {verifyNotice}
+                        </p>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleResendVerification()}
+                        className="bg-white"
+                      >
+                        إرسال رابط تأكيد البريد
+                      </Button>
+                    </div>
+                  </RevealItem>
                 )}
 
+                <RevealItem>
                 <div className="rounded-xl bg-[#DCE3F7]/70 border border-[#BCC7EA] p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
@@ -525,70 +556,77 @@ export function LoginPage({
                     )}
                   </div>
                 </div>
+                </RevealItem>
 
                 {pendingCourse && (
-                  <Button
-                    href={`/courses/${pendingCourse.id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigateCourseDetail(pendingCourse.id);
-                    }}
-                    variant="secondary"
-                    size="md"
-                    className="w-full"
-                  >
-                    <BookOpen size={17} aria-hidden="true" />
-                    <span>العودة لإتمام التسجيل في: {pendingCourse.title}</span>
-                  </Button>
+                  <RevealItem>
+                    <Button
+                      href={`/courses/${pendingCourse.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigateCourseDetail(pendingCourse.id);
+                      }}
+                      variant="secondary"
+                      size="md"
+                      className="w-full"
+                    >
+                      <BookOpen size={17} aria-hidden="true" />
+                      <span>العودة لإتمام التسجيل في: {pendingCourse.title}</span>
+                    </Button>
+                  </RevealItem>
                 )}
 
-                <div className="flex flex-col gap-3">
-                  <Button
-                    href={roleDestination}
-                    onClick={(e) =>
-                      onNavigateProtectedRoute(e, roleDestination)
-                    }
-                    variant="primary"
-                    size="md"
-                    className="w-full"
-                  >
-                    <LayoutDashboard size={17} aria-hidden="true" />
-                    <span>الانتقال إلى {roleDestinationLabel}</span>
-                  </Button>
+                <RevealItem>
+                  <div className="flex flex-col gap-3">
+                    <Button
+                      href={roleDestination}
+                      onClick={(e) =>
+                        onNavigateProtectedRoute(e, roleDestination)
+                      }
+                      variant="primary"
+                      size="md"
+                      className="w-full"
+                    >
+                      <LayoutDashboard size={17} aria-hidden="true" />
+                      <span>الانتقال إلى {roleDestinationLabel}</span>
+                    </Button>
 
-                  <Button
-                    href="/courses"
-                    onClick={onNavigateCourses}
-                    variant="outline"
-                    size="md"
-                    className="w-full"
-                  >
-                    <BookOpen size={17} aria-hidden="true" />
-                    <span>تصفح الكورسات والورش</span>
-                  </Button>
-                </div>
+                    <Button
+                      href="/courses"
+                      onClick={onNavigateCourses}
+                      variant="outline"
+                      size="md"
+                      className="w-full"
+                    >
+                      <BookOpen size={17} aria-hidden="true" />
+                      <span>تصفح الكورسات والورش</span>
+                    </Button>
+                  </div>
+                </RevealItem>
 
-                <div className="flex items-center justify-between pt-2 border-t border-[#BCC7EA]">
-                  <a
-                    href="/"
-                    onClick={onNavigateHome}
-                    className="text-xs font-semibold text-[#1546C2] hover:underline"
-                  >
-                    العودة للصفحة الرئيسية
-                  </a>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void logout()}
-                    disabled={loading}
-                    className="text-rose-700 hover:bg-rose-100/70 hover:text-rose-800"
-                  >
-                    <LogOut size={15} aria-hidden="true" />
-                    <span>تسجيل الخروج</span>
-                  </Button>
-                </div>
-              </motion.div>
+                <RevealItem>
+                  <div className="flex items-center justify-between pt-2 border-t border-[#BCC7EA]">
+                    <a
+                      href="/"
+                      onClick={onNavigateHome}
+                      className="text-xs font-semibold text-[#1546C2] hover:underline"
+                    >
+                      العودة للصفحة الرئيسية
+                    </a>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void logout()}
+                      disabled={loading}
+                      className="text-rose-700 hover:bg-rose-100/70 hover:text-rose-800"
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>تسجيل الخروج</span>
+                    </Button>
+                  </div>
+                </RevealItem>
+              </RevealSequence>
             )}
           </div>
         </motion.div>

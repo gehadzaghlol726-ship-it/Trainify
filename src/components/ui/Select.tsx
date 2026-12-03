@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, ChevronDown } from 'lucide-react';
-import { EASE_OUT_EXPO } from './MotionPrimitives';
+import { EASE_OUT_SMOOTH } from './MotionPrimitives';
 
 export interface SelectOption {
   value: string;
@@ -151,15 +151,15 @@ export function Select({
               initial={
                 prefersReduced
                   ? { opacity: 1 }
-                  : { opacity: 0, y: -6, scale: 0.98 }
+                  : { opacity: 0, y: -6 }
               }
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+              animate={{ opacity: 1, y: 0 }}
               exit={
                 prefersReduced
                   ? { opacity: 0 }
-                  : { opacity: 0, y: -4, scale: 0.98 }
+                  : { opacity: 0, y: -4 }
               }
-              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              transition={{ duration: 0.18, ease: EASE_OUT_SMOOTH }}
               className="absolute z-50 mt-1.5 w-full min-w-[180px] max-h-64 overflow-y-auto rounded-xl bg-[#F3F5FD] border border-[#BAC6EA] shadow-md p-1.5 space-y-0.5 origin-top"
             >
               {options.map((opt, idx) => {

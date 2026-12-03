@@ -5,7 +5,13 @@ import { EnrollmentStatus } from '../types/database';
 import { CourseCard } from './CourseCard';
 import { Select, SelectOption } from './ui/Select';
 import { Button } from './ui/Button';
-import { ScrollReveal, StaggerGrid, StaggerItem } from './ui/MotionPrimitives';
+import {
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+} from './ui/MotionPrimitives';
 
 export type CategoryFilterValue =
   | 'all'
@@ -67,22 +73,30 @@ export function CoursesSection({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Section Header & Filter Controls */}
-        <ScrollReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <RevealSequence
+          staggerDelay={0.09}
+          delayChildren={0.04}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+        >
           <div className="space-y-2 max-w-2xl">
-            <h2
-              id="latest-courses-heading"
-              className="text-2xl sm:text-3xl font-extrabold text-[#0B1E49]"
-            >
-              أحدث الكورسات والورش
-            </h2>
-            <p className="text-sm sm:text-base text-[#2D3E6B] leading-relaxed">
-              تعرّف على البرامج التدريبية المتاحة للتسجيل والدفعات الجارية
-              والورش القادمة في لجنة التدريب والتطوير.
-            </p>
+            <RevealItem>
+              <h2
+                id="latest-courses-heading"
+                className="text-2xl sm:text-3xl font-extrabold text-[#0B1E49]"
+              >
+                أحدث الكورسات والورش
+              </h2>
+            </RevealItem>
+            <RevealItem>
+              <p className="text-sm sm:text-base text-[#2D3E6B] leading-relaxed">
+                تعرّف على البرامج التدريبية المتاحة للتسجيل والدفعات الجارية
+                والورش القادمة في لجنة التدريب والتطوير.
+              </p>
+            </RevealItem>
           </div>
 
           {/* Untitled UI Select Filters + View All Link */}
-          <div className="flex flex-wrap items-end gap-3">
+          <RevealItem className="flex flex-wrap items-end gap-3">
             <div className="w-full sm:w-52">
               <Select
                 label="التصنيف"
@@ -125,17 +139,19 @@ export function CoursesSection({
               <span>صفحة الكورسات</span>
               <ArrowLeft
                 size={16}
-                className="transition-transform duration-150 group-hover:-translate-x-1"
+                className="transition-transform duration-200 group-hover:-translate-x-0.5"
                 aria-hidden="true"
               />
             </Button>
-          </div>
-        </ScrollReveal>
+          </RevealItem>
+        </RevealSequence>
 
         {/* Courses Grid or Empty State */}
         {courses.length > 0 ? (
           <StaggerGrid
-            key={`${categoryFilter}-${statusFilter}-${searchQuery}`}
+            key={`${categoryFilter}-${statusFilter}`}
+            staggerDelay={0.095}
+            delayChildren={0.14}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch"
           >
             {courses.map((course) => (

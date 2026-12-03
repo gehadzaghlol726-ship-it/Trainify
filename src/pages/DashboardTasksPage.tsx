@@ -38,8 +38,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
 import {
   AnimatedNumber,
-  EASE_OUT_EXPO,
-  SPRING_GENTLE,
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   StaggerGrid,
   StaggerItem,
 } from '../components/ui/MotionPrimitives';
@@ -454,8 +456,13 @@ export function DashboardTasksPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <RevealSequence
+        immediate
+        staggerDelay={0.09}
+        delayChildren={0.02}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <RevealItem>
           <h2 className="text-xl font-extrabold text-[#14213D]">
             {isAdmin ? 'المهام وتقييم الأداء' : 'مهامي المسندة'}
           </h2>
@@ -464,10 +471,10 @@ export function DashboardTasksPage({
               ? 'توزيع المهام على أعضاء اللجنة ومتابعة الإنجاز وتقييم الأداء الداخلي.'
               : 'متابعة المهام المسندة إليك من إدارة اللجنة وتحديث حالة إنجازها.'}
           </p>
-        </div>
+        </RevealItem>
 
         {isAdmin && (
-          <div className="flex flex-wrap items-center gap-2">
+          <RevealItem className="flex flex-wrap items-center gap-2">
             {activeTab === 'evaluations' ? (
               <Button
                 type="button"
@@ -489,20 +496,21 @@ export function DashboardTasksPage({
                 <span>إضافة وتوزيع مهمة</span>
               </Button>
             )}
-          </div>
+          </RevealItem>
         )}
-      </div>
+      </RevealSequence>
 
       {/* Summary Strip */}
       <StaggerGrid
         immediate
-        staggerDelay={0.055}
+        staggerDelay={0.095}
+        delayChildren={0.08}
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <div>
@@ -513,7 +521,7 @@ export function DashboardTasksPage({
                 <AnimatedNumber value={taskCounts.total} />
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
               <ClipboardCheck size={20} aria-hidden="true" />
             </div>
           </motion.div>
@@ -521,8 +529,8 @@ export function DashboardTasksPage({
 
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <div>
@@ -533,7 +541,7 @@ export function DashboardTasksPage({
                 <AnimatedNumber value={taskCounts.activeCount} />
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Clock size={20} aria-hidden="true" />
             </div>
           </motion.div>
@@ -541,8 +549,8 @@ export function DashboardTasksPage({
 
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <div>
@@ -551,7 +559,7 @@ export function DashboardTasksPage({
                 <AnimatedNumber value={taskCounts.doneCount} />
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 size={20} aria-hidden="true" />
             </div>
           </motion.div>
@@ -559,6 +567,7 @@ export function DashboardTasksPage({
       </StaggerGrid>
 
       {/* Admin View Switcher + Filters */}
+      <ScrollReveal immediate delay={0.2} yOffset={12}>
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {isAdmin && (
@@ -575,7 +584,7 @@ export function DashboardTasksPage({
                 {activeTab === 'tasks' && (
                   <motion.span
                     layoutId="tasks-admin-tab"
-                    transition={SPRING_GENTLE}
+                    transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                     className="absolute inset-0 rounded-lg bg-[#14213D] shadow-2xs"
                     aria-hidden="true"
                   />
@@ -594,7 +603,7 @@ export function DashboardTasksPage({
                 {activeTab === 'evaluations' && (
                   <motion.span
                     layoutId="tasks-admin-tab"
-                    transition={SPRING_GENTLE}
+                    transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                     className="absolute inset-0 rounded-lg bg-[#14213D] shadow-2xs"
                     aria-hidden="true"
                   />
@@ -632,7 +641,7 @@ export function DashboardTasksPage({
                       {active && (
                         <motion.span
                           layoutId="tasks-status-tab"
-                          transition={SPRING_GENTLE}
+                          transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                           className="absolute inset-0 rounded-lg bg-white shadow-2xs"
                           aria-hidden="true"
                         />
@@ -681,9 +690,11 @@ export function DashboardTasksPage({
           />
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Tasks List */}
       {activeTab === 'tasks' && (
+        <ScrollReveal immediate delay={0.28} yOffset={12}>
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           {loading ? (
             <div className="p-10 text-center text-sm text-slate-500">
@@ -706,7 +717,12 @@ export function DashboardTasksPage({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <StaggerGrid
+              immediate
+              staggerDelay={0.085}
+              delayChildren={0.06}
+              className="divide-y divide-slate-100"
+            >
               {filteredTasks.map((task) => {
                 const statusMeta = getTaskStatusMeta(task.status);
                 const priorityMeta = getPriorityLabel(task.priority);
@@ -718,8 +734,8 @@ export function DashboardTasksPage({
                 const isConfirmingDelete = confirmDeleteId === task.id;
 
                 return (
+                  <StaggerItem key={task.id}>
                   <div
-                    key={task.id}
                     className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
                   >
                     <div className="space-y-1.5 min-w-0 flex-1">
@@ -887,15 +903,18 @@ export function DashboardTasksPage({
                       )}
                     </div>
                   </div>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerGrid>
           )}
         </div>
+        </ScrollReveal>
       )}
 
       {/* Admin-Only Internal Evaluations View */}
       {isAdmin && activeTab === 'evaluations' && (
+        <ScrollReveal immediate delay={0.14} yOffset={12}>
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           {loading ? (
             <div className="p-10 text-center text-sm text-slate-500">
@@ -987,6 +1006,7 @@ export function DashboardTasksPage({
             </div>
           )}
         </div>
+        </ScrollReveal>
       )}
 
       {/* Admin-Only Create Task Modal */}
@@ -1013,7 +1033,7 @@ export function DashboardTasksPage({
               initial={{ x: -460 }}
               animate={{ x: 0 }}
               exit={{ x: -460 }}
-              transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              transition={{ duration: 0.3, ease: EASE_OUT_SMOOTH }}
               className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
             >
             <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">
@@ -1237,7 +1257,7 @@ export function DashboardTasksPage({
               initial={{ x: -460 }}
               animate={{ x: 0 }}
               exit={{ x: -460 }}
-              transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              transition={{ duration: 0.3, ease: EASE_OUT_SMOOTH }}
               className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
             >
             <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">

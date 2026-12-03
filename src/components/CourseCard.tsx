@@ -20,7 +20,7 @@ import { Course } from '../types/course';
 import { EnrollmentStatus } from '../types/database';
 import { Chip, ChipVariant } from './ui/Chip';
 import { Button } from './ui/Button';
-import { EASE_OUT_EXPO } from './ui/MotionPrimitives';
+import { EASE_OUT_SMOOTH } from './ui/MotionPrimitives';
 
 interface CourseCardProps {
   course: Course;
@@ -102,12 +102,14 @@ export function CourseCard({
     course.category === 'workshop' ? 'purple' : 'glass';
   const detailHref = `/courses/${course.id}`;
   const isEnrolled =
-    enrollmentStatus === 'pending' || enrollmentStatus === 'approved';
+    enrollmentStatus === 'pending' ||
+    enrollmentStatus === 'approved' ||
+    enrollmentStatus === 'rejected';
 
   return (
     <motion.article
-      whileHover={{ y: -5 }}
-      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
       className="group w-full max-w-[330px] mx-auto h-full flex flex-col bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs overflow-hidden transition-colors transition-shadow duration-200 hover:bg-[#F0F4FD] hover:shadow-md hover:border-[#6C4CE0]/60"
     >
       {/* Taller Portrait-Proportioned Image Cover */}
@@ -126,7 +128,7 @@ export function CourseCard({
             referrerPolicy="no-referrer"
             loading="lazy"
             onError={() => setImgError(true)}
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+            className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
           <div
@@ -163,7 +165,7 @@ export function CourseCard({
           <span className="text-[11px] font-semibold text-white/95 drop-shadow-xs leading-snug">
             {course.trackLabel}
           </span>
-          <div className="w-8 h-8 rounded-lg bg-[#0B1E49]/80 backdrop-blur-xs border border-[#F5B841]/40 flex items-center justify-center text-[#F5B841] shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
+          <div className="w-8 h-8 rounded-lg bg-[#0B1E49]/80 backdrop-blur-xs border border-[#F5B841]/40 flex items-center justify-center text-[#F5B841] shrink-0">
             <CourseIcon name={course.iconName} className="w-4 h-4" />
           </div>
         </div>
@@ -234,12 +236,16 @@ export function CourseCard({
                 className={
                   enrollmentStatus === 'approved'
                     ? 'text-emerald-700'
-                    : 'text-[#92400E]'
+                    : enrollmentStatus === 'rejected'
+                      ? 'text-rose-700'
+                      : 'text-[#92400E]'
                 }
               >
                 {enrollmentStatus === 'approved'
                   ? 'مقبول'
-                  : 'قيد المراجعة'}
+                  : enrollmentStatus === 'rejected'
+                    ? 'مرفوض'
+                    : 'قيد المراجعة'}
               </span>
             </div>
           )}
@@ -254,11 +260,15 @@ export function CourseCard({
             className="w-full justify-between group-hover:bg-[#1546C2] group-hover:text-white group-hover:border-[#1546C2]"
           >
             <span>
-              {isEnrolled ? 'تم التسجيل — تابع الحالة' : 'عرض التفاصيل'}
+              {enrollmentStatus === 'rejected'
+                ? 'راجع حالة الطلب'
+                : isEnrolled
+                  ? 'تم التسجيل — تابع الحالة'
+                  : 'عرض التفاصيل'}
             </span>
             <ArrowLeft
               size={16}
-              className="transition-transform duration-150 group-hover:-translate-x-1"
+              className="transition-transform duration-200 group-hover:-translate-x-0.5"
               aria-hidden="true"
             />
           </Button>

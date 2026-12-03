@@ -40,7 +40,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
 import {
   AnimatedNumber,
-  EASE_OUT_EXPO,
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   StaggerGrid,
   StaggerItem,
 } from '../components/ui/MotionPrimitives';
@@ -513,8 +516,13 @@ export function DashboardAttendancePage({
   return (
     <div className="space-y-5">
       {/* Clean Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="space-y-0.5">
+      <RevealSequence
+        immediate
+        staggerDelay={0.09}
+        delayChildren={0.02}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+      >
+        <RevealItem className="space-y-0.5">
           <h1 className="text-xl font-extrabold text-[#14213D]">
             الحضور والغياب
           </h1>
@@ -522,35 +530,38 @@ export function DashboardAttendancePage({
             {selectedCourse?.title} ({selectedCourse?.statusLabel}) · المحاضرة{' '}
             {sessionNumber} · {approvedStudents.length} طالب مقبول
           </p>
-        </div>
+        </RevealItem>
 
-        <span
-          className={`inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-lg border text-xs font-bold ${
-            currentSessionStatus === 'active'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+        <RevealItem className="self-start sm:self-auto">
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-bold ${
+              currentSessionStatus === 'active'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : currentSessionStatus === 'cancelled'
+                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                  : 'bg-slate-100 border-slate-200 text-slate-600'
+            }`}
+          >
+            {currentSessionStatus === 'active'
+              ? 'المحاضرة شغالة — الغياب متاح'
               : currentSessionStatus === 'cancelled'
-                ? 'bg-rose-50 border-rose-200 text-rose-700'
-                : 'bg-slate-100 border-slate-200 text-slate-600'
-          }`}
-        >
-          {currentSessionStatus === 'active'
-            ? 'المحاضرة شغالة — الغياب متاح'
-            : currentSessionStatus === 'cancelled'
-              ? 'محاضرة ملغاة — لا يوجد غياب'
-              : 'لم تبدأ بعد — لا يوجد غياب'}
-        </span>
-      </div>
+                ? 'محاضرة ملغاة — لا يوجد غياب'
+                : 'لم تبدأ بعد — لا يوجد غياب'}
+          </span>
+        </RevealItem>
+      </RevealSequence>
 
       {/* Compact 4-Card Summary Strip */}
       <StaggerGrid
         immediate
-        staggerDelay={0.05}
+        staggerDelay={0.095}
+        delayChildren={0.08}
         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
       >
         <StaggerItem>
           <motion.div
             whileHover={{ y: -3 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
           >
             <p className="text-xs font-bold text-slate-500">الطلاب المقبولون</p>
@@ -563,7 +574,7 @@ export function DashboardAttendancePage({
         <StaggerItem>
           <motion.div
             whileHover={{ y: -3 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
           >
             <p className="text-xs font-bold text-slate-500">
@@ -582,7 +593,7 @@ export function DashboardAttendancePage({
         <StaggerItem>
           <motion.div
             whileHover={{ y: -3 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
           >
             <p className="text-xs font-bold text-slate-500">الغائبون</p>
@@ -606,7 +617,7 @@ export function DashboardAttendancePage({
         <StaggerItem>
           <motion.div
             whileHover={{ y: -3 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow h-full"
           >
             <p className="text-xs font-bold text-slate-500">متوسط نسبة الحضور</p>
@@ -622,7 +633,12 @@ export function DashboardAttendancePage({
       </StaggerGrid>
 
       {/* Calm Control Toolbar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-3.5">
+      <ScrollReveal
+        immediate
+        delay={0.2}
+        yOffset={12}
+        className="bg-white rounded-xl border border-slate-200 p-3.5"
+      >
         <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
             <div>
@@ -809,7 +825,7 @@ export function DashboardAttendancePage({
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
               className="mt-3.5 pt-3.5 border-t border-slate-100 flex flex-col gap-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -823,7 +839,7 @@ export function DashboardAttendancePage({
                       key={preset}
                       type="button"
                       onClick={() => setCancelReasonInput(preset)}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
                         cancelReasonInput === preset
                           ? 'bg-rose-50 border-rose-300 text-rose-700'
                           : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
@@ -851,7 +867,7 @@ export function DashboardAttendancePage({
                     onClick={() =>
                       handleUpdateSessionState('cancelled', cancelReasonInput)
                     }
-                    className="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-[0.97] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                    className="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {sessionUpdating ? 'جاري الإلغاء...' : 'تأكيد إلغاء المحاضرة'}
                   </button>
@@ -861,7 +877,7 @@ export function DashboardAttendancePage({
                       setCancelPanelOpen(false);
                       setCancelReasonInput('');
                     }}
-                    className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.97] text-slate-600 text-xs font-bold transition-all cursor-pointer"
+                    className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
                   >
                     تراجع
                   </button>
@@ -870,10 +886,15 @@ export function DashboardAttendancePage({
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </ScrollReveal>
 
       {/* Main Content Area: Strictly Gated by Lecture Status */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <ScrollReveal
+        immediate
+        delay={0.28}
+        yOffset={12}
+        className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+      >
         {loading ? (
           <div className="p-6 space-y-3" aria-busy="true">
             {[1, 2, 3].map((row) => (
@@ -1113,7 +1134,7 @@ export function DashboardAttendancePage({
                               <motion.div
                                 initial={{ scaleX: 0 }}
                                 animate={{ scaleX: rate / 100 }}
-                                transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+                                transition={{ duration: 0.6, ease: EASE_OUT_SMOOTH }}
                                 className={`h-full w-full origin-right rounded-full ${rateStyle.bar}`}
                               />
                             </div>
@@ -1134,7 +1155,7 @@ export function DashboardAttendancePage({
             </table>
           </div>
         )}
-      </div>
+      </ScrollReveal>
     </div>
   );
 }

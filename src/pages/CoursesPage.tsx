@@ -6,7 +6,13 @@ import { CourseCard } from '../components/CourseCard';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Select, SelectOption } from '../components/ui/Select';
 import { Button } from '../components/ui/Button';
-import { ScrollReveal, StaggerGrid, StaggerItem } from '../components/ui/MotionPrimitives';
+import {
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/ui/MotionPrimitives';
 import {
   CategoryFilterValue,
   StatusFilterValue,
@@ -73,50 +79,68 @@ export function CoursesPage({
           className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-[#F5B841]/15 blur-3xl animate-trainify-float-reverse"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-4">
+        <RevealSequence
+          immediate
+          staggerDelay={0.085}
+          delayChildren={0.03}
+          className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-4"
+        >
           {/* Breadcrumb */}
-          <nav
-            aria-label="مسار الصفحة"
-            className="flex items-center gap-2 text-xs sm:text-sm text-slate-300"
-          >
-            <a
-              href="/"
-              onClick={onNavigateHome}
-              className="hover:text-[#F5B841] transition-colors"
+          <RevealItem yOffset={10}>
+            <nav
+              aria-label="مسار الصفحة"
+              className="flex items-center gap-2 text-xs sm:text-sm text-slate-300"
             >
-              الرئيسية
-            </a>
-            <ChevronLeft size={14} aria-hidden="true" />
-            <span className="text-white font-semibold">الكورسات والورش</span>
-          </nav>
+              <a
+                href="/"
+                onClick={onNavigateHome}
+                className="hover:text-[#F5B841] transition-colors"
+              >
+                الرئيسية
+              </a>
+              <ChevronLeft size={14} aria-hidden="true" />
+              <span className="text-white font-semibold">الكورسات والورش</span>
+            </nav>
+          </RevealItem>
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F5B841]">
-                <BookOpen size={16} aria-hidden="true" />
-                <span>دليل البرامج التدريبية</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
-                الكورسات التدريبية وورش العمل
-              </h1>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                استعرض جميع البرامج المتاحة في لجنة التدريب والتطوير، وابحث أو
-                صفِّ النتائج حسب التصنيف وحالة الإتاحة.
-              </p>
+              <RevealItem>
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F5B841] mb-2">
+                  <BookOpen size={16} aria-hidden="true" />
+                  <span>دليل البرامج التدريبية</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
+                  الكورسات التدريبية وورش العمل
+                </h1>
+              </RevealItem>
+              <RevealItem>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                  استعرض جميع البرامج المتاحة في لجنة التدريب والتطوير، وابحث أو
+                  صفِّ النتائج حسب التصنيف وحالة الإتاحة.
+                </p>
+              </RevealItem>
             </div>
 
-            <div className="text-xs sm:text-sm font-semibold text-slate-200 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 self-start md:self-auto tabular-nums">
-              عرض <span className="text-[#F5B841] font-extrabold">{courses.length}</span> من أصل{' '}
-              <span className="text-white font-bold">{totalCount}</span> برنامج تدريبي
-            </div>
+            <RevealItem className="self-start md:self-auto">
+              <div className="text-xs sm:text-sm font-semibold text-slate-200 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 tabular-nums">
+                عرض <span className="text-[#F5B841] font-extrabold">{courses.length}</span> من أصل{' '}
+                <span className="text-white font-bold">{totalCount}</span> برنامج تدريبي
+              </div>
+            </RevealItem>
           </div>
-        </div>
+        </RevealSequence>
       </section>
 
       {/* Filter Toolbar & Results Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
         {/* Top Search & Filters Card */}
-        <div className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] p-4 sm:p-5 shadow-xs">
+        <ScrollReveal
+          immediate
+          delay={0.22}
+          yOffset={12}
+          className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] p-4 sm:p-5 shadow-xs"
+        >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
             <div className="md:col-span-5 space-y-1.5">
               <label className="block text-xs font-semibold text-[#1E2F5A]">
@@ -167,13 +191,15 @@ export function CoursesPage({
               )}
             </div>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Courses Grid or Empty State */}
         {courses.length > 0 ? (
           <StaggerGrid
             immediate
-            key={`${categoryFilter}-${statusFilter}-${searchQuery}`}
+            staggerDelay={0.095}
+            delayChildren={0.28}
+            key={`${categoryFilter}-${statusFilter}`}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch"
           >
             {courses.map((course) => (

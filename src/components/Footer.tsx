@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrandLogo } from './BrandLogo';
-import { ScrollReveal } from './ui/MotionPrimitives';
+import { RevealItem, RevealSequence } from './ui/MotionPrimitives';
 
 interface FooterProps {
   onNavigateHome: (e: React.MouseEvent) => void;
@@ -18,10 +18,14 @@ export function Footer({
 }: FooterProps) {
   return (
     <footer className="bg-gradient-to-b from-[#0B1E49] to-[#071433] text-slate-300 border-t border-[#223978]">
-      <ScrollReveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14" yOffset={12}>
+      <RevealSequence
+        staggerDelay={0.09}
+        delayChildren={0.04}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14"
+      >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/10">
           {/* Brand & Committee Overview */}
-          <div className="md:col-span-5 space-y-4">
+          <RevealItem className="md:col-span-5 space-y-4">
             <BrandLogo variant="dark" />
             <p className="text-sm leading-relaxed text-slate-300 max-w-md">
               منصة <strong className="text-white font-semibold">Trainify</strong>{' '}
@@ -35,10 +39,10 @@ export function Footer({
             >
               Learn • Grow • Achieve
             </p>
-          </div>
+          </RevealItem>
 
           {/* Quick Links */}
-          <div className="md:col-span-3 space-y-3">
+          <RevealItem className="md:col-span-3 space-y-3">
             <h3 className="text-sm font-bold text-white">روابط سريعة</h3>
             <ul className="space-y-2.5 text-sm">
               <li>
@@ -78,10 +82,10 @@ export function Footer({
                 </a>
               </li>
             </ul>
-          </div>
+          </RevealItem>
 
           {/* Training Tracks */}
-          <div className="md:col-span-4 space-y-3">
+          <RevealItem className="md:col-span-4 space-y-3">
             <h3 className="text-sm font-bold text-white">التصنيفات التدريبية</h3>
             <ul className="space-y-2.5 text-sm">
               <li>
@@ -112,18 +116,18 @@ export function Footer({
                 </a>
               </li>
             </ul>
-          </div>
+          </RevealItem>
         </div>
 
         {/* Quiet Copyright Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <RevealItem className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>
             © {new Date().getFullYear()} منصة Trainify — لجنة التدريب والتطوير.
             جميع الحقوق محفوظة.
           </p>
           <p className="text-slate-400">تعلّم • تطوّر • أنجز</p>
-        </div>
-      </ScrollReveal>
+        </RevealItem>
+      </RevealSequence>
     </footer>
   );
 }

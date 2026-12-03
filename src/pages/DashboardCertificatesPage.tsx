@@ -27,8 +27,10 @@ import { IssueCertificateModal } from '../components/dashboard/IssueCertificateM
 import { Button } from '../components/ui/Button';
 import {
   AnimatedNumber,
-  EASE_OUT_EXPO,
-  SPRING_GENTLE,
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   StaggerGrid,
   StaggerItem,
 } from '../components/ui/MotionPrimitives';
@@ -250,8 +252,13 @@ export function DashboardCertificatesPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <RevealSequence
+        immediate
+        staggerDelay={0.09}
+        delayChildren={0.02}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <RevealItem>
           <h2 className="text-xl font-extrabold text-[#14213D]">
             الشهادات المعتمدة
           </h2>
@@ -259,29 +266,32 @@ export function DashboardCertificatesPage({
             مراجعة استحقاق الطلاب المقبولين، ورفع أو اعتماد الشهادات لتظهر
             فوراً في بوابة الطالب.
           </p>
-        </div>
+        </RevealItem>
 
-        <Button
-          type="button"
-          variant="primary"
-          size="md"
-          onClick={() => openIssueModal()}
-        >
-          <Plus size={16} aria-hidden="true" />
-          <span>رفع وإصدار شهادة</span>
-        </Button>
-      </div>
+        <RevealItem className="self-start sm:self-auto">
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={() => openIssueModal()}
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>رفع وإصدار شهادة</span>
+          </Button>
+        </RevealItem>
+      </RevealSequence>
 
       {/* Concise 3-Card Summary */}
       <StaggerGrid
         immediate
-        staggerDelay={0.055}
+        staggerDelay={0.095}
+        delayChildren={0.08}
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <div>
@@ -292,7 +302,7 @@ export function DashboardCertificatesPage({
                 <AnimatedNumber value={stats.issuedCount} />
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
               <Award size={20} aria-hidden="true" />
             </div>
           </motion.div>
@@ -300,8 +310,8 @@ export function DashboardCertificatesPage({
 
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <div>
@@ -312,7 +322,7 @@ export function DashboardCertificatesPage({
                 <AnimatedNumber value={stats.pendingCount} />
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <FileCheck2 size={20} aria-hidden="true" />
             </div>
           </motion.div>
@@ -320,8 +330,8 @@ export function DashboardCertificatesPage({
 
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="group bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <div>
@@ -332,7 +342,7 @@ export function DashboardCertificatesPage({
                 <AnimatedNumber value={stats.eligibleCount} />
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <CheckCircle2 size={20} aria-hidden="true" />
             </div>
           </motion.div>
@@ -340,7 +350,12 @@ export function DashboardCertificatesPage({
       </StaggerGrid>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <ScrollReveal
+        immediate
+        delay={0.2}
+        yOffset={12}
+        className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl bg-slate-100 p-1">
             {(
@@ -365,7 +380,7 @@ export function DashboardCertificatesPage({
                   {active && (
                     <motion.span
                       layoutId="certs-status-tab"
-                      transition={SPRING_GENTLE}
+                      transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                       className="absolute inset-0 rounded-lg bg-white shadow-2xs"
                       aria-hidden="true"
                     />
@@ -405,10 +420,15 @@ export function DashboardCertificatesPage({
             className="w-full h-9 pr-9 pl-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#2563EB]"
           />
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Main Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <ScrollReveal
+        immediate
+        delay={0.28}
+        yOffset={12}
+        className="bg-white rounded-2xl border border-slate-200 overflow-hidden"
+      >
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">
             جاري تحميل بيانات الطلاب والشهادات...
@@ -605,7 +625,7 @@ export function DashboardCertificatesPage({
             </table>
           </div>
         )}
-      </div>
+      </ScrollReveal>
 
       {/* Issue / Replace Certificate Drawer Modal */}
       <IssueCertificateModal

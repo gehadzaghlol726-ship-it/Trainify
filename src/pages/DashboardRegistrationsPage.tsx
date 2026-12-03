@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Clock,
@@ -9,10 +10,12 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import { useAuth } from '../auth/AuthContext';
 import { StaffDashboardRole } from '../auth/rolePermissions';
 import {
   getAllEnrollments,
   purgeAllStudentsAndTestData,
+  subscribeToAllEnrollments,
   updateEnrollmentStatus,
   updateWhatsAppStatus,
 } from '../db/queries';
@@ -24,7 +27,12 @@ import {
 } from '../types/database';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
-import { EASE_OUT_EXPO, SPRING_GENTLE } from '../components/ui/MotionPrimitives';
+import {
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardRegistrationsPageProps {
   courses: Course[];
@@ -110,6 +118,7 @@ export function DashboardRegistrationsPage({
   onEnrollmentsChanged,
   onNotify,
 }: DashboardRegistrationsPageProps) {
+  const { authReady, firebaseUid, emailVerified } = useAuth();
   const isAdmin = effectiveRole === 'admin';
   const isSupport = effectiveRole === 'support';
 
@@ -122,6 +131,7 @@ export function DashboardRegistrationsPage({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false);
   const [purging, setPurging] = useState(false);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -132,10 +142,22 @@ export function DashboardRegistrationsPage({
       onEnrollmentsChanged(list);
       setLoading(false);
     });
+
+    let unsubscribe: (() => void) | null = null;
+    if (authReady && firebaseUid && emailVerified) {
+      unsubscribe = subscribeToAllEnrollments((liveList) => {
+        if (!active) return;
+        setEnrollments(liveList);
+        onEnrollmentsChanged(liveList);
+        setLoading(false);
+      });
+    }
+
     return () => {
       active = false;
+      unsubscribe?.();
     };
-  }, []);
+  }, [authReady, firebaseUid, emailVerified]);
 
   const courseTitleMap = useMemo(() => {
     const map = new Map<string, Course>();
@@ -234,6 +256,16 @@ export function DashboardRegistrationsPage({
       setEnrollments(res.enrollments);
       onEnrollmentsChanged(res.enrollments);
 
+      if (!res.persistedToDb) {
+        const warningMsg =
+          res.errorReason ||
+          'تعذّر حفظ حالة الطلب في قاعدة بيانات Firebase، ولذلك لن يظهر التحديث في حساب الطالب.';
+        setSyncWarning(warningMsg);
+        onNotify(warningMsg);
+        return;
+      }
+
+      setSyncWarning(null);
       const courseName =
         courseTitleMap.get(record.courseId)?.title || record.courseId;
       if (nextStatus === 'approved') {
@@ -265,6 +297,16 @@ export function DashboardRegistrationsPage({
       setEnrollments(res.enrollments);
       onEnrollmentsChanged(res.enrollments);
 
+      if (!res.persistedToDb) {
+        const warningMsg =
+          res.errorReason ||
+          'تعذّر حفظ حالة الواتساب في قاعدة بيانات Firebase.';
+        setSyncWarning(warningMsg);
+        onNotify(warningMsg);
+        return;
+      }
+
+      setSyncWarning(null);
       const labels: Record<WhatsAppJoinStatus, string> = {
         not_joined: 'لم ينضم بعد',
         link_sent: 'تم إرسال الرابط',
@@ -309,8 +351,13 @@ export function DashboardRegistrationsPage({
   return (
     <div className="space-y-6">
       {/* Clean Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div className="space-y-0.5">
+      <RevealSequence
+        immediate
+        staggerDelay={0.09}
+        delayChildren={0.02}
+        className="flex flex-col sm:flex-row sm:items-end justify-between gap-3"
+      >
+        <RevealItem className="space-y-0.5">
           <h1 className="text-xl font-extrabold text-[#14213D]">
             {isAdmin ? 'طلبات التسجيل والواتساب' : 'متابعة الطلاب والواتساب'}
           </h1>
@@ -319,20 +366,22 @@ export function DashboardRegistrationsPage({
               ? `${metrics.total} طلبات · ${metrics.pending} قيد المراجعة · ${metrics.approved} مقبول (${metrics.addedToGroup} بالواتساب)`
               : `${metrics.approved} طالب مقبول · ${metrics.addedToGroup} تمت إضافتهم للجروبات`}
           </p>
-        </div>
+        </RevealItem>
 
         {isAdmin && (
-          <button
-            type="button"
-            disabled={purging}
-            onClick={() => setConfirmPurgeOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
-          >
-            <Trash2 size={14} aria-hidden="true" />
-            <span>تصفير بيانات الطلاب</span>
-          </button>
+          <RevealItem className="self-start sm:self-auto">
+            <button
+              type="button"
+              disabled={purging}
+              onClick={() => setConfirmPurgeOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span>تصفير بيانات الطلاب</span>
+            </button>
+          </RevealItem>
         )}
-      </div>
+      </RevealSequence>
 
       <AnimatePresence>
         {isAdmin && confirmPurgeOpen && (
@@ -340,7 +389,7 @@ export function DashboardRegistrationsPage({
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             role="alertdialog"
             aria-labelledby="purge-students-title"
             className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -361,7 +410,7 @@ export function DashboardRegistrationsPage({
                 type="button"
                 disabled={purging}
                 onClick={handlePurgeAllStudents}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-[0.97] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
               >
                 <Trash2 size={14} aria-hidden="true" />
                 <span>{purging ? 'جاري المسح...' : 'تأكيد المسح النهائي'}</span>
@@ -370,7 +419,7 @@ export function DashboardRegistrationsPage({
                 type="button"
                 disabled={purging}
                 onClick={() => setConfirmPurgeOpen(false)}
-                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.97] text-slate-700 text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
               >
                 إلغاء
               </button>
@@ -379,8 +428,33 @@ export function DashboardRegistrationsPage({
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {syncWarning && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
+            role="alert"
+            className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 font-semibold flex items-start gap-2.5"
+          >
+            <AlertTriangle
+              size={16}
+              className="text-amber-700 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <span className="leading-relaxed">{syncWarning}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Filters Toolbar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-3.5">
+      <ScrollReveal
+        immediate
+        delay={0.14}
+        yOffset={12}
+        className="bg-white rounded-xl border border-slate-200 p-3.5"
+      >
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           {/* Status Segmented Tabs with inline counts */}
           <div
@@ -421,7 +495,7 @@ export function DashboardRegistrationsPage({
                   {active && (
                     <motion.span
                       layoutId="registrations-status-tab"
-                      transition={SPRING_GENTLE}
+                      transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                       className="absolute inset-0 rounded-md bg-white shadow-xs"
                       aria-hidden="true"
                     />
@@ -479,10 +553,15 @@ export function DashboardRegistrationsPage({
             </select>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Registrations Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <ScrollReveal
+        immediate
+        delay={0.22}
+        yOffset={12}
+        className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+      >
         {loading ? (
           <div className="p-6 space-y-3" aria-busy="true">
             {[1, 2, 3, 4].map((row) => (
@@ -696,7 +775,7 @@ export function DashboardRegistrationsPage({
             </table>
           </div>
         )}
-      </div>
+      </ScrollReveal>
     </div>
   );
 }

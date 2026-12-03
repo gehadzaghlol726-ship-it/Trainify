@@ -10,6 +10,7 @@ import {
   PlayCircle,
   Plus,
   Search,
+  Trash2,
 } from 'lucide-react';
 import {
   filterCoursesForDashboardRole,
@@ -17,6 +18,7 @@ import {
 } from '../auth/rolePermissions';
 import {
   createCourse,
+  deleteCourse,
   getAdminCoursePrivateLinks,
   incrementCompletedLecture,
   SaveCourseInput,
@@ -26,10 +28,15 @@ import {
 import { SEED_COURSE_RECORDS } from '../db/seedData';
 import { Course, CourseStatusType } from '../types/course';
 import { CourseRecord } from '../types/database';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
 import { CourseFormModal } from '../components/dashboard/CourseFormModal';
-import { EASE_OUT_EXPO, SPRING_GENTLE } from '../components/ui/MotionPrimitives';
+import {
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
+} from '../components/ui/MotionPrimitives';
 
 interface DashboardCoursesPageProps {
   courses: Course[];
@@ -128,6 +135,8 @@ export function DashboardCoursesPage({
   );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [courseToDelete, setCourseToDelete] = useState<Course | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -276,11 +285,45 @@ export function DashboardCoursesPage({
     }
   };
 
+  const handleConfirmDeleteCourse = async () => {
+    if (!isAdmin || !courseToDelete || deleting) return;
+    const target = courseToDelete;
+    setDeleting(true);
+    setRowBusy(target.id, true);
+    try {
+      const res = await deleteCourse(target.id);
+      onCoursesUpdated(res.courses);
+      setPrivateLinksMap((prev) => {
+        const next = { ...prev };
+        delete next[target.id];
+        return next;
+      });
+      setCourseToDelete(null);
+      if (!res.persistedToDb && res.errorReason) {
+        onNotify(res.errorReason);
+      } else {
+        onNotify(`تم حذف «${target.title}» نهائياً من الموقع العام ولوحة الإدارة.`);
+      }
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'تعذّر حذف الكورس حالياً.'
+      );
+    } finally {
+      setDeleting(false);
+      setRowBusy(target.id, false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Clean Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-0.5">
+      <RevealSequence
+        immediate
+        staggerDelay={0.09}
+        delayChildren={0.02}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <RevealItem className="space-y-0.5">
           <h1 className="text-xl font-extrabold text-[#14213D]">
             {isAdmin ? 'الكورسات وورش العمل' : 'كورساتي والمحاضرات'}
           </h1>
@@ -289,24 +332,30 @@ export function DashboardCoursesPage({
               ? `${summary.totalPrograms} برامج تدريبية · ${summary.completedSum}/${summary.totalSum} محاضرة مشروحة`
               : 'متابعة المحاضرات المشروحة والمتبقية لكورساتك المسندة'}
           </p>
-        </div>
+        </RevealItem>
 
         {isAdmin && (
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={handleOpenAddModal}
-            className="shrink-0"
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>إضافة كورس أو ورشة</span>
-          </Button>
+          <RevealItem className="shrink-0">
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={handleOpenAddModal}
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>إضافة كورس أو ورشة</span>
+            </Button>
+          </RevealItem>
         )}
-      </div>
+      </RevealSequence>
 
       {/* Filters Toolbar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <ScrollReveal
+        immediate
+        delay={0.14}
+        yOffset={12}
+        className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      >
         {/* Category Segmented Tabs */}
         <div
           className="inline-flex rounded-lg bg-slate-100 p-1 self-start"
@@ -335,7 +384,7 @@ export function DashboardCoursesPage({
                 {active && (
                   <motion.span
                     layoutId="courses-category-tab"
-                    transition={SPRING_GENTLE}
+                    transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                     className="absolute inset-0 rounded-md bg-white shadow-xs"
                     aria-hidden="true"
                   />
@@ -377,10 +426,60 @@ export function DashboardCoursesPage({
             <option value="completed">مكتمل</option>
           </select>
         </div>
-      </div>
+      </ScrollReveal>
+
+      <AnimatePresence>
+        {isAdmin && courseToDelete && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
+            role="alertdialog"
+            aria-labelledby="delete-course-title"
+            className="rounded-xl border border-rose-200 bg-rose-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-1">
+              <p
+                id="delete-course-title"
+                className="text-sm font-extrabold text-rose-900"
+              >
+                تأكيد حذف «{courseToDelete.title}»
+              </p>
+              <p className="text-xs text-rose-800 leading-relaxed">
+                سيتم إزالة هذا البرنامج من الموقع العام ولوحة الإدارة نهائياً ولن يظهر للطلاب أو يُتاح للتسجيل.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDeleteCourse}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                <span>{deleting ? 'جاري الحذف...' : 'تأكيد الحذف'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setCourseToDelete(null)}
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                إلغاء
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Courses Management Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <ScrollReveal
+        immediate
+        delay={0.22}
+        yOffset={12}
+        className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+      >
         {filteredCourses.length === 0 ? (
           <div className="p-10 text-center space-y-3">
             <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
@@ -475,7 +574,7 @@ export function DashboardCoursesPage({
                                 onClick={() => handleLectureDelta(course, -1)}
                                 aria-label={`تقليل المحاضرات المشروحة لكورس ${course.title}`}
                                 title="تقليل محاضرة مشروحة (-1)"
-                                className="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 active:scale-90 text-[#14213D] flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[#14213D] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <Minus size={13} />
                               </button>
@@ -492,7 +591,7 @@ export function DashboardCoursesPage({
                                 onClick={() => handleLectureDelta(course, 1)}
                                 aria-label={`زيادة المحاضرات المشروحة لكورس ${course.title}`}
                                 title="تسجيل شرح محاضرة جديدة (+1)"
-                                className="w-7 h-7 rounded-md border border-[#2563EB]/30 bg-blue-50 hover:bg-[#2563EB] active:scale-90 text-[#2563EB] hover:text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-md border border-[#2563EB]/30 bg-blue-50 hover:bg-[#2563EB] text-[#2563EB] hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <Plus size={13} />
                               </button>
@@ -507,7 +606,7 @@ export function DashboardCoursesPage({
                             <motion.div
                               initial={false}
                               animate={{ scaleX: pct / 100 }}
-                              transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+                              transition={{ duration: 0.45, ease: EASE_OUT_SMOOTH }}
                               className="h-full w-full origin-right bg-[#2563EB] rounded-full"
                             />
                           </div>
@@ -569,18 +668,30 @@ export function DashboardCoursesPage({
                         </td>
                       )}
 
-                      {/* Edit Button (Admin Only) */}
+                      {/* Edit & Delete Buttons (Admin Only) */}
                       {isAdmin && (
                         <td className="py-4 px-4 text-left whitespace-nowrap">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleOpenEditModal(course)}
-                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white hover:border-[#2563EB] hover:text-[#2563EB] text-xs font-bold text-[#14213D] transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            <Edit3 size={13} aria-hidden="true" />
-                            <span>تعديل</span>
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleOpenEditModal(course)}
+                              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white hover:border-[#2563EB] hover:text-[#2563EB] text-xs font-bold text-[#14213D] transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Edit3 size={13} aria-hidden="true" />
+                              <span>تعديل</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setCourseToDelete(course)}
+                              aria-label={`حذف ${course.title}`}
+                              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                              <span>حذف</span>
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -590,7 +701,7 @@ export function DashboardCoursesPage({
             </table>
           </div>
         )}
-      </div>
+      </ScrollReveal>
 
       {/* Add / Edit Slide-Over Drawer Modal (Admin Only) */}
       {isAdmin && (

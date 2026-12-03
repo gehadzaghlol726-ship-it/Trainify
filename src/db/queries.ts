@@ -5,10 +5,12 @@ import {
   DocumentReference,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
   Timestamp,
+  Unsubscribe,
   updateDoc,
   where,
   writeBatch,
@@ -58,6 +60,7 @@ function clearStudentAndSampleLocalStorage(): void {
     const exactKeys = [
       'trainify_sample_enrollments_v1',
       'trainify_enrollment_overrides_v1',
+      'trainify_unsynced_enrollments_v1',
       'trainify_attendance_records_v1',
       'trainify_certificates_v1',
       'trainify_certificates_deleted_v1',
@@ -108,6 +111,15 @@ function ensureSampleDataPurgedOnce(): void {
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
+async function waitForAuthUser() {
+  try {
+    await auth.authStateReady();
+  } catch {
+    // Ignore authStateReady failure safely
+  }
+  return auth.currentUser;
+}
+
 function isSafeHttpsUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
@@ -144,8 +156,137 @@ function writeLocalEnrollments(uid: string, list: EnrollmentRecord[]): void {
   }
 }
 
+const LOCAL_UNSYNCED_ENROLLMENTS_KEY = 'trainify_unsynced_enrollments_v1';
+
+function readUnsyncedEnrollmentIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_UNSYNCED_ENROLLMENTS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function setEnrollmentSyncState(enrollmentId: string, unsynced: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const current = readUnsyncedEnrollmentIds();
+    if (unsynced) {
+      current.add(enrollmentId);
+    } else {
+      current.delete(enrollmentId);
+    }
+    window.localStorage.setItem(
+      LOCAL_UNSYNCED_ENROLLMENTS_KEY,
+      JSON.stringify(Array.from(current))
+    );
+  } catch {
+    // Ignore storage quota issues safely
+  }
+}
+
+let seedCatalogEnsurePromise: Promise<void> | null = null;
+
+/**
+ * Idempotently ensures core courses, private links, committee members, and staff invites
+ * exist in Firestore so student enrollment rules (which verify course existence) succeed.
+ * Never overwrites existing documents customized by Admins.
+ */
+export async function ensureSeedCatalogInFirestore(): Promise<void> {
+  if (seedCatalogEnsurePromise) return seedCatalogEnsurePromise;
+
+  seedCatalogEnsurePromise = (async () => {
+    const currentUser = await waitForAuthUser();
+    if (!currentUser || !currentUser.emailVerified) {
+      seedCatalogEnsurePromise = null;
+      return;
+    }
+
+    try {
+      const [coursesSnap, privateSnap, membersSnap, invitesSnap] =
+        await Promise.all([
+          getDocs(collection(db, 'courses')),
+          getDocs(collection(db, 'course_private')),
+          getDocs(collection(db, 'committee_members')),
+          getDocs(collection(db, 'staff_invites')),
+        ]);
+
+      const existingCourses = new Set(coursesSnap.docs.map((d) => d.id));
+      const existingPrivate = new Set(privateSnap.docs.map((d) => d.id));
+      const existingMembers = new Set(membersSnap.docs.map((d) => d.id));
+      const existingInvites = new Set(invitesSnap.docs.map((d) => d.id));
+
+      const batch = writeBatch(db);
+      const now = serverTimestamp();
+      let writesCount = 0;
+
+      for (const course of SEED_COURSE_RECORDS) {
+        if (!existingCourses.has(course.id)) {
+          batch.set(doc(db, 'courses', course.id), {
+            ...course,
+            createdAt: now,
+            updatedAt: now,
+          });
+          writesCount += 1;
+        }
+      }
+
+      for (const privateInfo of SEED_COURSE_PRIVATE_RECORDS) {
+        if (!existingPrivate.has(privateInfo.courseId)) {
+          batch.set(doc(db, 'course_private', privateInfo.courseId), {
+            ...privateInfo,
+            updatedAt: now,
+          });
+          writesCount += 1;
+        }
+      }
+
+      for (const member of SEED_COMMITTEE_MEMBERS) {
+        if (!existingMembers.has(member.id)) {
+          batch.set(doc(db, 'committee_members', member.id), {
+            ...member,
+            createdAt: now,
+          });
+          writesCount += 1;
+        }
+        const normalizedEmail = member.email?.trim().toLowerCase();
+        if (normalizedEmail && member.isActive) {
+          const inviteId = normalizedEmail.replace(/[^a-z0-9]/g, '_').slice(0, 260);
+          if (inviteId && !existingInvites.has(inviteId)) {
+            batch.set(doc(db, 'staff_invites', inviteId), {
+              id: inviteId,
+              email: normalizedEmail,
+              role: member.role,
+              roleTitle: member.roleTitle,
+              isActive: true,
+              grantedByUid: currentUser.uid,
+              updatedAt: now,
+            });
+            writesCount += 1;
+          }
+        }
+      }
+
+      if (writesCount > 0) {
+        await batch.commit();
+      }
+    } catch (error) {
+      console.warn('Could not ensure seed catalog in Firestore:', error);
+      seedCatalogEnsurePromise = null;
+    }
+  })();
+
+  return seedCatalogEnsurePromise;
+}
+
 const LOCAL_COURSES_CATALOG_KEY = 'trainify_courses_catalog_v1';
 const LOCAL_COURSES_UNSYNCED_KEY = 'trainify_courses_unsynced_v1';
+const LOCAL_COURSES_DELETED_KEY = 'trainify_courses_deleted_v1';
 const LOCAL_COURSE_PRIVATE_KEY = 'trainify_course_private_v1';
 
 export const COURSE_CATEGORY_LABELS: Record<
@@ -307,6 +448,38 @@ function writeLocalCoursePrivateOverride(courseId: string, link: string): void {
   }
 }
 
+function readDeletedCourseIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_COURSES_DELETED_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function setCourseDeletedState(courseId: string, deleted: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const current = readDeletedCourseIds();
+    if (deleted) {
+      current.add(courseId);
+    } else {
+      current.delete(courseId);
+    }
+    window.localStorage.setItem(
+      LOCAL_COURSES_DELETED_KEY,
+      JSON.stringify(Array.from(current))
+    );
+  } catch {
+    // Ignore storage issues safely
+  }
+}
+
 function sortCoursesCatalog(list: CourseRecord[]): CourseRecord[] {
   const seedOrder = new Map(
     SEED_COURSE_RECORDS.map((c, idx) => [c.id, idx])
@@ -323,13 +496,18 @@ function sortCoursesCatalog(list: CourseRecord[]): CourseRecord[] {
 
 function mergeCoursesCatalog(remoteCourses: CourseRecord[]): CourseRecord[] {
   const byId = new Map<string, CourseRecord>();
+  const deletedIds = readDeletedCourseIds();
 
   for (const seed of SEED_COURSE_RECORDS) {
     byId.set(seed.id, { ...seed });
   }
 
   for (const remote of remoteCourses) {
-    byId.set(remote.id, { ...remote });
+    if (remote.isActive === false) {
+      byId.set(remote.id, { ...remote });
+    } else if (!deletedIds.has(remote.id)) {
+      byId.set(remote.id, { ...remote });
+    }
   }
 
   const localOverrides = readLocalCourseOverrides();
@@ -337,6 +515,7 @@ function mergeCoursesCatalog(remoteCourses: CourseRecord[]): CourseRecord[] {
   const hasRemoteData = remoteCourses.length > 0;
 
   for (const [id, localCourse] of Object.entries(localOverrides)) {
+    if (deletedIds.has(id)) continue;
     // Apply local overrides if offline/unseeded OR if this course has local unsynced changes
     if (!hasRemoteData || unsynced.has(id) || !byId.has(id)) {
       byId.set(id, { ...localCourse });
@@ -344,7 +523,9 @@ function mergeCoursesCatalog(remoteCourses: CourseRecord[]): CourseRecord[] {
   }
 
   return sortCoursesCatalog(
-    Array.from(byId.values()).filter((c) => c.isActive !== false)
+    Array.from(byId.values()).filter(
+      (c) => c.isActive !== false && !deletedIds.has(c.id)
+    )
   );
 }
 
@@ -398,9 +579,7 @@ export async function getCoursesAndWorkshops(
 ): Promise<CourseRecord[]> {
   let remoteList: CourseRecord[] = [];
   try {
-    const coursesRef = collection(db, 'courses');
-    const q = query(coursesRef, where('isActive', '==', true));
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(collection(db, 'courses'));
     if (!snapshot.empty) {
       remoteList = snapshot.docs.map((docSnap) => ({
         ...(docSnap.data() as CourseRecord),
@@ -425,24 +604,33 @@ export async function getCourseById(
     return null;
   }
 
+  if (readDeletedCourseIds().has(courseId)) {
+    return null;
+  }
+
   const unsynced = readUnsyncedCourseIds();
   const localOverrides = readLocalCourseOverrides();
   if (unsynced.has(courseId) && localOverrides[courseId]) {
-    return localOverrides[courseId];
+    return localOverrides[courseId].isActive === false
+      ? null
+      : localOverrides[courseId];
   }
 
   try {
     const docRef = doc(db, 'courses', courseId);
     const snap = await getDoc(docRef);
     if (snap.exists()) {
-      return { ...(snap.data() as CourseRecord), id: snap.id };
+      const data = { ...(snap.data() as CourseRecord), id: snap.id };
+      return data.isActive === false ? null : data;
     }
   } catch (error) {
     console.warn(`Could not read course ${courseId} from Firestore:`, error);
   }
 
   if (localOverrides[courseId]) {
-    return localOverrides[courseId];
+    return localOverrides[courseId].isActive === false
+      ? null
+      : localOverrides[courseId];
   }
 
   return SEED_COURSE_RECORDS.find((c) => c.id === courseId) ?? null;
@@ -482,7 +670,7 @@ function buildCourseFirestorePayload(
     coverTheme: course.coverTheme,
     iconName: course.iconName,
     highlights: sanitizeHighlights(course.highlights),
-    isActive: true,
+    isActive: course.isActive !== false,
     updatedAt: serverTimestamp(),
   };
 
@@ -556,7 +744,8 @@ export async function getAdminCoursePrivateLinks(): Promise<
     if (safe) result[item.courseId] = safe;
   }
 
-  if (auth.currentUser) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser) {
     try {
       const snap = await getDocs(collection(db, 'course_private'));
       snap.forEach((docSnap) => {
@@ -595,7 +784,8 @@ async function persistPrivateCourseLinkToFirestore(
   const finalLink = safeUrl || '';
   writeLocalCoursePrivateOverride(courseId, finalLink);
 
-  if (!auth.currentUser) return false;
+  const currentUser = await waitForAuthUser();
+  if (!currentUser) return false;
 
   try {
     await setDoc(doc(db, 'course_private', courseId), {
@@ -699,7 +889,8 @@ export async function createCourse(
   writeLocalCourseOverrides(localOverrides);
 
   let persistedToDb = false;
-  if (auth.currentUser) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser) {
     try {
       await setDoc(
         doc(db, 'courses', courseId),
@@ -818,7 +1009,8 @@ export async function updateCourse(
   writeLocalCourseOverrides(localOverrides);
 
   let persistedToDb = false;
-  if (auth.currentUser) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser) {
     try {
       const docRef = doc(db, 'courses', courseId);
       const remoteSnap = await getDoc(docRef);
@@ -848,6 +1040,102 @@ export async function updateCourse(
 
   const courses = await getCoursesAndWorkshops();
   return { course: updatedCourse, courses, persistedToDb };
+}
+
+/**
+ * Admin-only: Delete a course or workshop from the catalog & Firestore.
+ * Custom courses are deleted from Firestore; built-in seed courses are deactivated (`isActive: false`)
+ * so they remain hidden across all devices and are never re-seeded.
+ */
+export async function deleteCourse(
+  courseId: string
+): Promise<{
+  courses: CourseRecord[];
+  persistedToDb: boolean;
+  errorReason?: string;
+}> {
+  if (!VALID_ID_REGEX.test(courseId)) {
+    throw new Error('معرّف الكورس غير صالح.');
+  }
+
+  const existing =
+    (await getCourseById(courseId)) ??
+    SEED_COURSE_RECORDS.find((c) => c.id === courseId) ??
+    null;
+
+  setCourseDeletedState(courseId, true);
+  setCourseSyncState(courseId, false);
+
+  const localOverrides = readLocalCourseOverrides();
+  if (Object.prototype.hasOwnProperty.call(localOverrides, courseId)) {
+    delete localOverrides[courseId];
+    writeLocalCourseOverrides(localOverrides);
+  }
+  const localPrivate = readLocalCoursePrivateOverrides();
+  if (Object.prototype.hasOwnProperty.call(localPrivate, courseId)) {
+    delete localPrivate[courseId];
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(
+          LOCAL_COURSE_PRIVATE_KEY,
+          JSON.stringify(localPrivate)
+        );
+      } catch {
+        // Ignore storage quota issues safely
+      }
+    }
+  }
+
+  let persistedToDb = false;
+  let errorReason: string | undefined;
+  const currentUser = await waitForAuthUser();
+
+  if (currentUser) {
+    if (!currentUser.emailVerified) {
+      errorReason =
+        'حساب الإدارة الحالي غير مؤكد البريد الإلكتروني؛ تم حذف الكورس محلياً فقط ولن يُحذف للطلاب حتى الدخول بحساب جوجل الإدارة.';
+    } else {
+      try {
+        const docRef = doc(db, 'courses', courseId);
+        const isSeedCourse = SEED_COURSE_RECORDS.some((c) => c.id === courseId);
+
+        if (isSeedCourse && existing) {
+          const remoteSnap = await getDoc(docRef);
+          if (remoteSnap.exists()) {
+            await updateDoc(
+              docRef,
+              buildCourseFirestorePayload({ ...existing, isActive: false }, false)
+            );
+          } else {
+            await setDoc(
+              docRef,
+              buildCourseFirestorePayload({ ...existing, isActive: false }, true)
+            );
+          }
+        } else {
+          await deleteDoc(docRef);
+        }
+
+        try {
+          await deleteDoc(doc(db, 'course_private', courseId));
+        } catch {
+          // Ignore if course_private doc didn't exist
+        }
+
+        persistedToDb = true;
+      } catch (error) {
+        console.warn('Could not delete course from Firestore:', error);
+        errorReason =
+          'تعذّر حذف الكورس من قاعدة بيانات Firebase؛ تحقق من صلاحيات الأدمن والاتصال بالإنترنت.';
+      }
+    }
+  } else {
+    errorReason =
+      'أنت في وضع المعاينة المحلية؛ تم إخفاء الكورس محلياً فقط ولن يُحذف للطلاب على الأجهزة الأخرى.';
+  }
+
+  const courses = await getCoursesAndWorkshops();
+  return { courses, persistedToDb, errorReason };
 }
 
 /**
@@ -895,7 +1183,8 @@ export async function toggleCourseStatus(
   writeLocalCourseOverrides(localOverrides);
 
   let persistedToDb = false;
-  if (auth.currentUser) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser) {
     try {
       const docRef = doc(db, 'courses', courseId);
       const remoteSnap = await getDoc(docRef);
@@ -1283,7 +1572,8 @@ export async function getStaffInviteByEmail(email: string): Promise<{
   roleTitle: string;
 } | null> {
   const normalized = email.trim().toLowerCase();
-  if (!normalized || !auth.currentUser) return null;
+  const currentUser = await waitForAuthUser();
+  if (!normalized || !currentUser) return null;
   const inviteId = toStaffInviteId(normalized);
   if (!inviteId) return null;
 
@@ -1380,22 +1670,32 @@ export async function enrollStudentInCourse(
   alreadyEnrolled: boolean;
   enrollment: EnrollmentRecord;
   persistedToDb: boolean;
+  errorReason?: string;
 }> {
   if (!VALID_ID_REGEX.test(courseId) || !VALID_ID_REGEX.test(user.uid)) {
     throw new Error('بيانات التسجيل غير صالحة.');
   }
 
-  const existingList = await getStudentEnrollments(user.uid, user);
-  const existingActive = existingList.find(
-    (item) =>
-      item.courseId === courseId &&
-      (item.status === 'pending' || item.status === 'approved')
-  );
+  const targetCourse = await getCourseById(courseId);
+  if (!targetCourse || targetCourse.isActive === false) {
+    throw new Error('هذا البرنامج غير متاح للتسجيل حالياً.');
+  }
+  if (
+    targetCourse.statusType !== 'open' &&
+    targetCourse.statusType !== 'ongoing'
+  ) {
+    throw new Error(
+      'التسجيل متاح فقط للبرامج التي حالتها «متاح للتسجيل» أو «جاري التنفيذ».'
+    );
+  }
 
-  if (existingActive) {
+  const existingList = await getStudentEnrollments(user.uid, user);
+  const existingRecord = existingList.find((item) => item.courseId === courseId);
+
+  if (existingRecord) {
     return {
       alreadyEnrolled: true,
-      enrollment: existingActive,
+      enrollment: existingRecord,
       persistedToDb: false,
     };
   }
@@ -1418,29 +1718,45 @@ export async function enrollStudentInCourse(
   };
 
   let persistedToDb = false;
-  const currentUser = auth.currentUser;
+  let errorReason: string | undefined;
+  const currentUser = await waitForAuthUser();
 
   if (currentUser && currentUser.uid === user.uid) {
-    try {
-      const payload: Record<string, unknown> = {
-        id: enrollmentId,
-        courseId,
-        studentUid: user.uid,
-        studentName: newRecord.studentName,
-        studentEmail: newRecord.studentEmail,
-        whatsappNumber: newRecord.whatsappNumber,
-        status: 'pending',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      if (newRecord.notes) {
-        payload.notes = newRecord.notes;
+    if (!currentUser.emailVerified) {
+      errorReason =
+        'حسابك غير مؤكد البريد الإلكتروني، لذا تم حفظ الطلب محلياً فقط ولن يظهر في لوحة الإدارة حتى يتم تأكيد البريد أو الدخول بحساب جوجل.';
+      setEnrollmentSyncState(enrollmentId, true);
+    } else {
+      try {
+        const payload: Record<string, unknown> = {
+          id: enrollmentId,
+          courseId,
+          studentUid: user.uid,
+          studentName: newRecord.studentName,
+          studentEmail: newRecord.studentEmail,
+          whatsappNumber: newRecord.whatsappNumber,
+          status: 'pending',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (newRecord.notes) {
+          payload.notes = newRecord.notes;
+        }
+        await setDoc(doc(db, 'enrollments', enrollmentId), payload);
+        persistedToDb = true;
+        setEnrollmentSyncState(enrollmentId, false);
+        clearEnrollmentOverride(enrollmentId);
+      } catch (error) {
+        console.warn('Could not persist enrollment to Firestore, keeping synced local record:', error);
+        setEnrollmentSyncState(enrollmentId, true);
+        errorReason =
+          'تعذّر إرسال الطلب إلى قاعدة بيانات Firebase حالياً؛ تأكد من نشر الكورس في قاعدة البيانات واتصالك بالإنترنت.';
       }
-      await setDoc(doc(db, 'enrollments', enrollmentId), payload);
-      persistedToDb = true;
-    } catch (error) {
-      console.warn('Could not persist enrollment to Firestore, keeping synced local record:', error);
     }
+  } else {
+    setEnrollmentSyncState(enrollmentId, true);
+    errorReason =
+      'أنت في وضع المعاينة المحلية؛ سجّل الدخول بحساب جوجل لإرسال طلبك إلى إدارة اللجنة.';
   }
 
   const merged = [
@@ -1453,6 +1769,7 @@ export async function enrollStudentInCourse(
     alreadyEnrolled: false,
     enrollment: newRecord,
     persistedToDb,
+    errorReason,
   };
 }
 
@@ -1492,7 +1809,8 @@ export async function getStudentWhatsAppLink(
   }
 
   const privatePath = `course_private/${courseId}`;
-  if (auth.currentUser && auth.currentUser.uid === studentUid) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser && currentUser.uid === studentUid) {
     try {
       const privateSnap = await getDoc(doc(db, 'course_private', courseId));
       if (privateSnap.exists()) {
@@ -1593,12 +1911,33 @@ function writeEnrollmentOverride(
   }
 }
 
+function clearEnrollmentOverride(enrollmentId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const current = readEnrollmentOverrides();
+    if (Object.prototype.hasOwnProperty.call(current, enrollmentId)) {
+      delete current[enrollmentId];
+      window.localStorage.setItem(
+        ENROLLMENT_OVERRIDES_KEY,
+        JSON.stringify(current)
+      );
+    }
+  } catch {
+    // Ignore storage quota issues safely
+  }
+}
+
 function applySyncOverride(
   record: EnrollmentRecord,
   overrides: Record<string, EnrollmentSyncOverride>
 ): EnrollmentRecord {
   const ov = overrides[record.id];
   if (!ov) return record;
+  const recordMs = toTimestampMillis(record.updatedAt);
+  const overrideMs = toTimestampMillis(ov.updatedAt);
+  if (recordMs > 0 && overrideMs <= recordMs) {
+    return record;
+  }
   return {
     ...record,
     status: ov.status ?? record.status,
@@ -1651,19 +1990,69 @@ function toTimestampMillis(value: unknown): number {
   return 0;
 }
 
+function buildAuthoritativeStudentEnrollments(
+  studentUid: string,
+  remoteList: EnrollmentRecord[],
+  remoteFetched: boolean
+): EnrollmentRecord[] {
+  const overrides = readEnrollmentOverrides();
+  const localList = readLocalEnrollments(studentUid);
+  const unsyncedIds = readUnsyncedEnrollmentIds();
+
+  const byCourse = new Map<string, EnrollmentRecord>();
+
+  if (remoteFetched) {
+    for (const item of remoteList) {
+      setEnrollmentSyncState(item.id, false);
+      const ov = overrides[item.id];
+      if (ov && toTimestampMillis(item.updatedAt) >= toTimestampMillis(ov.updatedAt)) {
+        clearEnrollmentOverride(item.id);
+      }
+      byCourse.set(item.courseId, applySyncOverride(item, overrides));
+    }
+    for (const localItem of localList ?? []) {
+      if (!byCourse.has(localItem.courseId) && unsyncedIds.has(localItem.id)) {
+        byCourse.set(localItem.courseId, applySyncOverride(localItem, overrides));
+      }
+    }
+    const merged = Array.from(byCourse.values()).sort(
+      (a, b) => toTimestampMillis(b.createdAt) - toTimestampMillis(a.createdAt)
+    );
+    writeLocalEnrollments(studentUid, merged);
+    return merged;
+  }
+
+  if (localList === null && remoteList.length === 0) {
+    return [];
+  }
+
+  for (const item of localList ?? []) {
+    byCourse.set(item.courseId, applySyncOverride(item, overrides));
+  }
+  for (const item of remoteList) {
+    byCourse.set(item.courseId, applySyncOverride(item, overrides));
+  }
+
+  return Array.from(byCourse.values()).sort(
+    (a, b) => toTimestampMillis(b.createdAt) - toTimestampMillis(a.createdAt)
+  );
+}
+
 /**
  * Fetch student-owned enrollments (strictly scoped by studentUid).
- * Seeds sample Front-End (approved) + ICDL (pending) preview entries on first visit
- * and stays synchronized with Admin approvals/rejections.
+ * Always waits for Firebase Auth hydration and treats Firestore as authoritative when available.
  */
 export async function getStudentEnrollments(
   studentUid: string,
-  userHint?: Pick<UserProfile, 'uid' | 'fullName' | 'email' | 'whatsappNumber'>
+  _userHint?: Pick<UserProfile, 'uid' | 'fullName' | 'email' | 'whatsappNumber'>
 ): Promise<EnrollmentRecord[]> {
   if (!VALID_ID_REGEX.test(studentUid)) return [];
 
   let remoteList: EnrollmentRecord[] = [];
-  if (auth.currentUser && auth.currentUser.uid === studentUid) {
+  let remoteFetched = false;
+  const currentUser = await waitForAuthUser();
+
+  if (currentUser && currentUser.uid === studentUid) {
     const path = 'enrollments';
     try {
       const q = query(
@@ -1671,6 +2060,7 @@ export async function getStudentEnrollments(
         where('studentUid', '==', studentUid)
       );
       const snap = await getDocs(q);
+      remoteFetched = true;
       remoteList = snap.docs.map((d) => ({
         ...(d.data() as EnrollmentRecord),
         id: d.id,
@@ -1680,56 +2070,89 @@ export async function getStudentEnrollments(
     }
   }
 
-  const overrides = readEnrollmentOverrides();
-  const localList = readLocalEnrollments(studentUid);
-  if (localList === null && remoteList.length === 0) {
-    return [];
-  }
-
-  const byCourse = new Map<string, EnrollmentRecord>();
-  for (const item of localList ?? []) {
-    byCourse.set(item.courseId, applySyncOverride(item, overrides));
-  }
-  for (const item of remoteList) {
-    byCourse.set(item.courseId, applySyncOverride(item, overrides));
-  }
-
-  return Array.from(byCourse.values());
+  return buildAuthoritativeStudentEnrollments(
+    studentUid,
+    remoteList,
+    remoteFetched
+  );
 }
 
 /**
- * Admin & Support: Fetch all registration requests across students & courses,
- * merging Firestore enrollments, registered browser students, and committee sample requests.
+ * Real-time listener for a student's enrollments so Admin approvals/rejections
+ * appear immediately without requiring a full page reload.
  */
-export async function getAllEnrollments(
-  courseFilter?: string
-): Promise<EnrollmentRecord[]> {
-  let remoteList: EnrollmentRecord[] = [];
-  if (auth.currentUser) {
-    try {
-      const snap = await getDocs(collection(db, 'enrollments'));
-      remoteList = snap.docs.map((d) => ({
+export function subscribeToStudentEnrollments(
+  studentUid: string,
+  onUpdate: (enrollments: EnrollmentRecord[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  if (!VALID_ID_REGEX.test(studentUid) || !auth.currentUser || auth.currentUser.uid !== studentUid) {
+    return () => {};
+  }
+
+  const path = 'enrollments';
+  const q = query(collection(db, path), where('studentUid', '==', studentUid));
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const remoteList: EnrollmentRecord[] = snap.docs.map((d) => ({
         ...(d.data() as EnrollmentRecord),
         id: d.id,
       }));
-    } catch {
-      // Fall back cleanly if offline or previewing without Firestore admin role doc
+      const merged = buildAuthoritativeStudentEnrollments(
+        studentUid,
+        remoteList,
+        true
+      );
+      onUpdate(merged);
+    },
+    (error) => {
+      console.warn(`Live listener error on ${path}:`, error);
+      onError?.(error);
     }
-  }
+  );
+}
 
+function buildAuthoritativeAllEnrollments(
+  remoteList: EnrollmentRecord[],
+  remoteFetched: boolean,
+  courseFilter?: string
+): EnrollmentRecord[] {
   const overrides = readEnrollmentOverrides();
+  const unsyncedIds = readUnsyncedEnrollmentIds();
   const byId = new Map<string, EnrollmentRecord>();
 
-  for (const sample of readSampleEnrollmentsStore()) {
-    byId.set(sample.id, applySyncOverride(sample, overrides));
-  }
-
-  for (const localItem of getAllLocalStudentEnrollments()) {
-    byId.set(localItem.id, applySyncOverride(localItem, overrides));
-  }
-
-  for (const remoteItem of remoteList) {
-    byId.set(remoteItem.id, applySyncOverride(remoteItem, overrides));
+  if (remoteFetched) {
+    for (const sample of readSampleEnrollmentsStore()) {
+      byId.set(sample.id, applySyncOverride(sample, overrides));
+    }
+    for (const remoteItem of remoteList) {
+      setEnrollmentSyncState(remoteItem.id, false);
+      const ov = overrides[remoteItem.id];
+      if (
+        ov &&
+        toTimestampMillis(remoteItem.updatedAt) >= toTimestampMillis(ov.updatedAt)
+      ) {
+        clearEnrollmentOverride(remoteItem.id);
+      }
+      byId.set(remoteItem.id, applySyncOverride(remoteItem, overrides));
+    }
+    for (const localItem of getAllLocalStudentEnrollments()) {
+      if (!byId.has(localItem.id) && unsyncedIds.has(localItem.id)) {
+        byId.set(localItem.id, applySyncOverride(localItem, overrides));
+      }
+    }
+  } else {
+    for (const sample of readSampleEnrollmentsStore()) {
+      byId.set(sample.id, applySyncOverride(sample, overrides));
+    }
+    for (const localItem of getAllLocalStudentEnrollments()) {
+      byId.set(localItem.id, applySyncOverride(localItem, overrides));
+    }
+    for (const remoteItem of remoteList) {
+      byId.set(remoteItem.id, applySyncOverride(remoteItem, overrides));
+    }
   }
 
   const statusOrder: Record<EnrollmentStatus, number> = {
@@ -1749,6 +2172,65 @@ export async function getAllEnrollments(
   }
 
   return merged;
+}
+
+/**
+ * Admin & Support: Fetch all registration requests across students & courses,
+ * merging Firestore enrollments with any unsynced local requests.
+ */
+export async function getAllEnrollments(
+  courseFilter?: string
+): Promise<EnrollmentRecord[]> {
+  let remoteList: EnrollmentRecord[] = [];
+  let remoteFetched = false;
+  const currentUser = await waitForAuthUser();
+
+  if (currentUser) {
+    try {
+      const snap = await getDocs(collection(db, 'enrollments'));
+      remoteFetched = true;
+      remoteList = snap.docs.map((d) => ({
+        ...(d.data() as EnrollmentRecord),
+        id: d.id,
+      }));
+    } catch {
+      // Fall back cleanly if offline or previewing without Firestore admin role doc
+    }
+  }
+
+  return buildAuthoritativeAllEnrollments(
+    remoteList,
+    remoteFetched,
+    courseFilter
+  );
+}
+
+/**
+ * Admin & Support: Live real-time listener for all enrollments in Firestore.
+ */
+export function subscribeToAllEnrollments(
+  onUpdate: (enrollments: EnrollmentRecord[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  if (!auth.currentUser) {
+    return () => {};
+  }
+
+  const path = 'enrollments';
+  return onSnapshot(
+    collection(db, path),
+    (snap) => {
+      const remoteList: EnrollmentRecord[] = snap.docs.map((d) => ({
+        ...(d.data() as EnrollmentRecord),
+        id: d.id,
+      }));
+      onUpdate(buildAuthoritativeAllEnrollments(remoteList, true));
+    },
+    (error) => {
+      console.warn(`Live listener error on ${path}:`, error);
+      onError?.(error);
+    }
+  );
 }
 
 function updateStoredEnrollmentRecord(
@@ -1801,7 +2283,7 @@ function updateStoredEnrollmentRecord(
 
 /**
  * Admin-only: Approve or reject a student enrollment request.
- * Immediately syncs with Student Portal (/student) so approved students get WhatsApp access.
+ * Persists directly to Firestore so the student sees the updated decision immediately across devices.
  */
 export async function updateEnrollmentStatus(
   enrollmentId: string,
@@ -1811,6 +2293,7 @@ export async function updateEnrollmentStatus(
   updated: EnrollmentRecord | null;
   enrollments: EnrollmentRecord[];
   persistedToDb: boolean;
+  errorReason?: string;
 }> {
   if (!enrollmentId || !/^[a-zA-Z0-9_-]{1,260}$/.test(enrollmentId)) {
     throw new Error('معرّف طلب التسجيل غير صالح.');
@@ -1825,53 +2308,73 @@ export async function updateEnrollmentStatus(
       ? target?.whatsappStatus || 'not_joined'
       : target?.whatsappStatus;
 
-  const overridePatch: EnrollmentSyncOverride = {
-    status,
-    reviewedByUid: reviewerUid || 'admin',
-    whatsappStatus: nextWhatsappStatus,
-    updatedAt: nowIso,
-  };
-  writeEnrollmentOverride(enrollmentId, overridePatch);
-
-  const localUpdated = updateStoredEnrollmentRecord(enrollmentId, {
-    status,
-    reviewedByUid: reviewerUid || 'admin',
-    whatsappStatus: nextWhatsappStatus,
-    updatedAt: nowIso,
-  });
-
+  const currentUser = await waitForAuthUser();
   let persistedToDb = false;
-  if (auth.currentUser) {
-    try {
-      const docRef = doc(db, 'enrollments', enrollmentId);
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        const dbPatch: Record<string, unknown> = {
-          status,
-          updatedAt: serverTimestamp(),
-        };
-        if (reviewerUid && VALID_ID_REGEX.test(reviewerUid)) {
-          dbPatch.reviewedByUid = reviewerUid;
+  let errorReason: string | undefined;
+  let localUpdated: EnrollmentRecord | null = null;
+
+  if (currentUser) {
+    if (!currentUser.emailVerified) {
+      errorReason =
+        'حساب الإدارة الحالي غير مؤكد البريد الإلكتروني (email_verified)، لذا ترفض قواعد قاعدة البيانات حفظ القرار. سجّل الدخول بحساب جوجل الإدارة أو فعّل البريد الإلكتروني.';
+    } else {
+      try {
+        const docRef = doc(db, 'enrollments', enrollmentId);
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const dbPatch: Record<string, unknown> = {
+            status,
+            reviewedByUid: VALID_ID_REGEX.test(currentUser.uid)
+              ? currentUser.uid
+              : reviewerUid || 'admin',
+            updatedAt: serverTimestamp(),
+          };
+          if (nextWhatsappStatus) {
+            dbPatch.whatsappStatus = nextWhatsappStatus;
+          }
+          await updateDoc(docRef, dbPatch);
+          persistedToDb = true;
+          clearEnrollmentOverride(enrollmentId);
+          setEnrollmentSyncState(enrollmentId, false);
+          localUpdated = updateStoredEnrollmentRecord(enrollmentId, {
+            status,
+            reviewedByUid: currentUser.uid,
+            whatsappStatus: nextWhatsappStatus,
+            updatedAt: nowIso,
+          });
+        } else {
+          errorReason =
+            'هذا الطلب محفوظ محلياً فقط وغير موجود في قاعدة بيانات Firebase، لذلك لن يظهر تحديث الحالة في حساب الطالب على جهاز آخر.';
         }
-        if (nextWhatsappStatus) {
-          dbPatch.whatsappStatus = nextWhatsappStatus;
-        }
-        await updateDoc(docRef, dbPatch);
-        persistedToDb = true;
+      } catch (error) {
+        console.warn('Could not update enrollment status in Firestore:', error);
+        errorReason =
+          'تعذّر حفظ حالة الطلب في قاعدة بيانات Firebase (تحقق من صلاحيات الأدمن أو تأكيد الحساب والاتصال بالإنترنت).';
       }
-    } catch (error) {
-      console.warn(
-        'Could not update enrollment status in Firestore, keeping synced local state:',
-        error
-      );
     }
+  } else {
+    // Dev preview mode (no Firebase Auth session): update local store only and warn explicitly
+    writeEnrollmentOverride(enrollmentId, {
+      status,
+      reviewedByUid: reviewerUid || 'admin',
+      whatsappStatus: nextWhatsappStatus,
+      updatedAt: nowIso,
+    });
+    localUpdated = updateStoredEnrollmentRecord(enrollmentId, {
+      status,
+      reviewedByUid: reviewerUid || 'admin',
+      whatsappStatus: nextWhatsappStatus,
+      updatedAt: nowIso,
+    });
+    errorReason =
+      'أنت حالياً في وضع المعاينة المحلية (بدون مصادقة Firebase)، لذا لم يُحفظ القرار في قاعدة البيانات ولن يظهر في حساب الطالب على جهاز آخر.';
   }
 
   const enrollments = await getAllEnrollments();
   const resolved =
     enrollments.find((e) => e.id === enrollmentId) ?? localUpdated ?? null;
 
-  return { updated: resolved, enrollments, persistedToDb };
+  return { updated: resolved, enrollments, persistedToDb, errorReason };
 }
 
 /**
@@ -1886,54 +2389,73 @@ export async function updateWhatsAppStatus(
   updated: EnrollmentRecord | null;
   enrollments: EnrollmentRecord[];
   persistedToDb: boolean;
+  errorReason?: string;
 }> {
   if (!enrollmentId || !/^[a-zA-Z0-9_-]{1,260}$/.test(enrollmentId)) {
     throw new Error('معرّف طلب التسجيل غير صالح.');
   }
 
   const nowIso = new Date().toISOString();
-  const overridePatch: EnrollmentSyncOverride = {
-    whatsappStatus,
-    whatsappUpdatedByUid: updaterUid || 'support',
-    updatedAt: nowIso,
-  };
-  writeEnrollmentOverride(enrollmentId, overridePatch);
-
-  const localUpdated = updateStoredEnrollmentRecord(enrollmentId, {
-    whatsappStatus,
-    whatsappUpdatedByUid: updaterUid || 'support',
-    updatedAt: nowIso,
-  });
-
+  const currentUser = await waitForAuthUser();
   let persistedToDb = false;
-  if (auth.currentUser) {
-    try {
-      const docRef = doc(db, 'enrollments', enrollmentId);
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        const dbPatch: Record<string, unknown> = {
-          whatsappStatus,
-          updatedAt: serverTimestamp(),
-        };
-        if (updaterUid && VALID_ID_REGEX.test(updaterUid)) {
-          dbPatch.whatsappUpdatedByUid = updaterUid;
+  let errorReason: string | undefined;
+  let localUpdated: EnrollmentRecord | null = null;
+
+  if (currentUser) {
+    if (!currentUser.emailVerified) {
+      errorReason =
+        'الحساب الحالي غير مؤكد البريد الإلكتروني، لذا ترفض قواعد قاعدة البيانات حفظ حالة الواتساب.';
+    } else {
+      try {
+        const docRef = doc(db, 'enrollments', enrollmentId);
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const dbPatch: Record<string, unknown> = {
+            whatsappStatus,
+            whatsappUpdatedByUid: VALID_ID_REGEX.test(currentUser.uid)
+              ? currentUser.uid
+              : updaterUid || 'support',
+            updatedAt: serverTimestamp(),
+          };
+          await updateDoc(docRef, dbPatch);
+          persistedToDb = true;
+          clearEnrollmentOverride(enrollmentId);
+          setEnrollmentSyncState(enrollmentId, false);
+          localUpdated = updateStoredEnrollmentRecord(enrollmentId, {
+            whatsappStatus,
+            whatsappUpdatedByUid: currentUser.uid,
+            updatedAt: nowIso,
+          });
+        } else {
+          errorReason =
+            'هذا الطلب غير موجود في قاعدة بيانات Firebase (محفوظ محلياً فقط).';
         }
-        await updateDoc(docRef, dbPatch);
-        persistedToDb = true;
+      } catch (error) {
+        console.warn('Could not update WhatsApp status in Firestore:', error);
+        errorReason =
+          'تعذّر حفظ حالة الواتساب في قاعدة بيانات Firebase (تحقق من صلاحيات الحساب والاتصال بالإنترنت).';
       }
-    } catch (error) {
-      console.warn(
-        'Could not update WhatsApp status in Firestore, keeping synced local state:',
-        error
-      );
     }
+  } else {
+    writeEnrollmentOverride(enrollmentId, {
+      whatsappStatus,
+      whatsappUpdatedByUid: updaterUid || 'support',
+      updatedAt: nowIso,
+    });
+    localUpdated = updateStoredEnrollmentRecord(enrollmentId, {
+      whatsappStatus,
+      whatsappUpdatedByUid: updaterUid || 'support',
+      updatedAt: nowIso,
+    });
+    errorReason =
+      'أنت في وضع المعاينة المحلية (بدون مصادقة Firebase)، لذا لن يظهر التحديث في حساب الطالب على جهاز آخر.';
   }
 
   const enrollments = await getAllEnrollments();
   const resolved =
     enrollments.find((e) => e.id === enrollmentId) ?? localUpdated ?? null;
 
-  return { updated: resolved, enrollments, persistedToDb };
+  return { updated: resolved, enrollments, persistedToDb, errorReason };
 }
 
 /**
@@ -1954,7 +2476,8 @@ export async function updateStudentPhone(
   }
 
   let persistedToDb = false;
-  if (auth.currentUser && auth.currentUser.uid === studentUid) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser && currentUser.uid === studentUid) {
     try {
       await updateDoc(doc(db, 'users', studentUid), {
         whatsappNumber: cleanPhone,
@@ -2095,7 +2618,8 @@ export async function getAllCancelledLectureSessions(): Promise<
   LectureSessionRecord[]
 > {
   let remoteList: LectureSessionRecord[] = [];
-  if (auth.currentUser) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser) {
     try {
       const q = query(
         collection(db, 'lecture_sessions'),
@@ -2802,7 +3326,8 @@ export async function getStudentCertificates(
   if (!VALID_ID_REGEX.test(studentUid)) return [];
 
   let remoteList: CertificateRecord[] = [];
-  if (auth.currentUser && auth.currentUser.uid === studentUid) {
+  const currentUser = await waitForAuthUser();
+  if (currentUser && currentUser.uid === studentUid) {
     try {
       const q = query(
         collection(db, 'certificates'),
@@ -3263,7 +3788,8 @@ export async function findUserByEmail(
     }
   }
 
-  if (!auth.currentUser) {
+  const currentUser = await waitForAuthUser();
+  if (!currentUser) {
     return null;
   }
 
@@ -3308,7 +3834,7 @@ export async function upsertGoogleUser(
     profileCompleted: Boolean(cleanWhatsapp && cleanFaculty),
   };
 
-  const currentUser = auth.currentUser;
+  const currentUser = await waitForAuthUser();
   if (!currentUser || currentUser.uid !== input.uid || !VALID_ID_REGEX.test(input.uid)) {
     return { profile: fallbackProfile, persisted: false };
   }

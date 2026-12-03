@@ -24,11 +24,16 @@ import {
   Sparkles,
   User,
   UserCheck,
+  XCircle,
 } from 'lucide-react';
 import {
-  EASE_OUT_EXPO,
+  EASE_OUT_SMOOTH,
   LoadingDots,
+  RevealItem,
+  RevealSequence,
   ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
   SuccessPulseBadge,
 } from '../components/ui/MotionPrimitives';
 import { useAuth } from '../auth/AuthContext';
@@ -238,12 +243,14 @@ export function CourseDetailPage({
   }
 
   const statusMeta = getStatusMeta(course.statusType);
-  const isOngoing = course.statusType === 'ongoing';
+  const isRegistrationOpen =
+    course.statusType === 'open' || course.statusType === 'ongoing';
   const activeEnrollment = justSubmitted ?? existingEnrollment;
   const isAlreadyEnrolled =
     activeEnrollment &&
     (activeEnrollment.status === 'pending' ||
-      activeEnrollment.status === 'approved');
+      activeEnrollment.status === 'approved' ||
+      activeEnrollment.status === 'rejected');
 
   const getFieldIssueMessage = (fieldName: string): string | undefined => {
     return aiResult?.fieldIssues.find((issue) => issue.field === fieldName)
@@ -290,6 +297,18 @@ export function CourseDetailPage({
       trimmedNotes
     );
 
+    if (
+      !result.alreadyEnrolled &&
+      !result.persistedToDb &&
+      targetSession.authMode !== 'dev_preview'
+    ) {
+      setSubmitError(
+        result.errorReason ||
+          'تعذّر إرسال الطلب إلى قاعدة البيانات حالياً. يرجى المحاولة مرة أخرى.'
+      );
+      return;
+    }
+
     clearDraftForm(course.id);
     setRestoredFromSaved(true);
     onEnrollmentCreated(result.enrollment);
@@ -300,6 +319,13 @@ export function CourseDetailPage({
     e.preventDefault();
     setSubmitError(null);
     setNeedsManualGoogleButton(false);
+
+    if (!isRegistrationOpen) {
+      setSubmitError(
+        'التسجيل متاح فقط للبرامج التي حالتها «متاح للتسجيل» أو «جاري التنفيذ».'
+      );
+      return;
+    }
 
     const trimmedName = formState.fullName.trim();
     const trimmedEmail = formState.email.trim();
@@ -400,7 +426,12 @@ export function CourseDetailPage({
     <div className="min-h-[75vh] bg-gradient-to-b from-[#D2DCF6] via-[#DCE3F7] to-[#D4DCF5] pb-14">
       {/* Top Dark-Navy Breadcrumb Strip */}
       <div className="bg-gradient-to-l from-[#071433] via-[#0B1E49] to-[#1546C2] text-white border-b border-[#2756CE]/50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+        <ScrollReveal
+          immediate
+          yOffset={10}
+          duration={0.42}
+          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4"
+        >
           <nav
             aria-label="مسار الصفحة"
             className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300"
@@ -434,7 +465,7 @@ export function CourseDetailPage({
             <ArrowRight size={15} aria-hidden="true" />
             <span>العودة لجميع الكورسات</span>
           </a>
-        </div>
+        </ScrollReveal>
       </div>
 
       {/* Main Content Layout */}
@@ -442,6 +473,7 @@ export function CourseDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Right Column (8 cols): Course Details Card */}
           <div className="lg:col-span-8 space-y-5">
+            <ScrollReveal immediate delay={0.04} yOffset={12}>
             <article className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-sm overflow-hidden">
               <div className="relative h-44 sm:h-52 bg-gradient-to-bl from-[#0B1E49] via-[#1546C2] to-[#6C4CE0] overflow-hidden">
                 {!imgError && (
@@ -484,8 +516,13 @@ export function CourseDetailPage({
               </div>
 
               {/* 3-Item Metadata Bar */}
-              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-[#E2E7F7] border-b border-[#C0CCEE]">
-                <div className="flex items-start gap-2.5">
+              <StaggerGrid
+                immediate
+                staggerDelay={0.09}
+                delayChildren={0.14}
+                className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-[#E2E7F7] border-b border-[#C0CCEE]"
+              >
+                <StaggerItem className="flex items-start gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[#EBE4FD] border border-[#CBB8FA] text-[#6C4CE0] flex items-center justify-center shrink-0">
                     <UserCheck size={16} aria-hidden="true" />
                   </div>
@@ -497,9 +534,9 @@ export function CourseDetailPage({
                       {course.instructors}
                     </p>
                   </div>
-                </div>
+                </StaggerItem>
 
-                <div className="flex items-start gap-2.5">
+                <StaggerItem className="flex items-start gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[#FEF0C7] border border-[#F5B841] text-[#92400E] flex items-center justify-center shrink-0">
                     <Calendar size={16} aria-hidden="true" />
                   </div>
@@ -511,9 +548,9 @@ export function CourseDetailPage({
                       {course.schedule}
                     </p>
                   </div>
-                </div>
+                </StaggerItem>
 
-                <div className="flex items-start gap-2.5">
+                <StaggerItem className="flex items-start gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[#DCE5FD] border border-[#A7BDF8] text-[#1546C2] flex items-center justify-center shrink-0">
                     <BookOpenCheck size={16} aria-hidden="true" />
                   </div>
@@ -525,30 +562,64 @@ export function CourseDetailPage({
                       {course.lecturesStatus}
                     </p>
                   </div>
-                </div>
-              </div>
+                </StaggerItem>
+              </StaggerGrid>
 
               {/* Detailed Description & Curriculum */}
               <div className="p-5 sm:p-6 space-y-5">
-                <div className="space-y-1.5">
-                  <h2 className="text-base font-extrabold text-[#0B1E49]">
-                    {course.category === 'workshop'
-                      ? 'تفاصيل الورشة التدريبية'
-                      : 'نبذة عن الكورس'}
-                  </h2>
-                  <p className="text-sm text-[#24345E] leading-relaxed">
-                    {course.description}
-                  </p>
-                </div>
+                <RevealSequence
+                  immediate
+                  staggerDelay={0.085}
+                  delayChildren={0.22}
+                  className="space-y-1.5"
+                >
+                  <RevealItem>
+                    <h2 className="text-base font-extrabold text-[#0B1E49]">
+                      {course.category === 'workshop'
+                        ? 'تفاصيل الورشة التدريبية'
+                        : 'نبذة عن الكورس'}
+                    </h2>
+                  </RevealItem>
+                  <RevealItem>
+                    <p className="text-sm text-[#24345E] leading-relaxed">
+                      {course.description}
+                    </p>
+                  </RevealItem>
+                </RevealSequence>
 
-                <ScrollReveal className="pt-4 border-t border-[#CBD5F1] space-y-2.5" yOffset={12}>
-                  <h2 className="text-base font-extrabold text-[#0B1E49]">
-                    ماذا ستتعلم في هذا البرنامج؟
-                  </h2>
-                  <ul className="space-y-2">
+                <RevealSequence
+                  staggerDelay={0.08}
+                  delayChildren={0.04}
+                  className="pt-4 border-t border-[#CBD5F1] space-y-2.5"
+                >
+                  <RevealItem>
+                    <h2 className="text-base font-extrabold text-[#0B1E49]">
+                      ماذا ستتعلم في هذا البرنامج؟
+                    </h2>
+                  </RevealItem>
+                  <motion.ul
+                    variants={{
+                      hidden: {},
+                      visible: {
+                        transition: {
+                          staggerChildren: 0.08,
+                          delayChildren: 0.06,
+                        },
+                      },
+                    }}
+                    className="space-y-2"
+                  >
                     {course.highlights.map((item, idx) => (
-                      <li
+                      <motion.li
                         key={idx}
+                        variants={{
+                          hidden: { opacity: 0, y: 10 },
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.44, ease: EASE_OUT_SMOOTH },
+                          },
+                        }}
                         className="flex items-start gap-2.5 text-xs sm:text-sm text-[#1E2F5A]"
                       >
                         <CheckCircle2
@@ -557,67 +628,84 @@ export function CourseDetailPage({
                           aria-hidden="true"
                         />
                         <span className="leading-relaxed">{item}</span>
-                      </li>
+                      </motion.li>
                     ))}
-                  </ul>
-                </ScrollReveal>
+                  </motion.ul>
+                </RevealSequence>
 
                 {/* Business Rule 2: WhatsApp Group Protection Notice */}
-                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] text-xs text-[#0B1E49]">
-                  <Info
-                    size={17}
-                    className="text-[#1546C2] shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <p className="leading-relaxed">
-                    <strong>سياسة الانضمام والمتابعة:</strong> لا يتم عرض رابط
-                    جروب الواتساب بشكل عام قبل التأكد من التسجيل؛ يتم تزويدك
-                    برابط الجروب أو إضافتك مباشرةً عبر فريق خدمة العملاء بعد
-                    مراجعة طلبك وموافقة الإدارة.
-                  </p>
-                </div>
+                <ScrollReveal yOffset={12} delay={0.08}>
+                  <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] text-xs text-[#0B1E49]">
+                    <Info
+                      size={17}
+                      className="text-[#1546C2] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <p className="leading-relaxed">
+                      <strong>سياسة الانضمام والمتابعة:</strong> لا يتم عرض رابط
+                      جروب الواتساب بشكل عام قبل التأكد من التسجيل؛ يتم تزويدك
+                      برابط الجروب أو إضافتك مباشرةً عبر فريق خدمة العملاء بعد
+                      مراجعة طلبك وموافقة الإدارة.
+                    </p>
+                  </div>
+                </ScrollReveal>
               </div>
             </article>
+            </ScrollReveal>
           </div>
 
           {/* Left Column (4 cols): Narrower & Taller Registration Card */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 w-full max-w-[380px] mx-auto lg:max-w-none">
+            <ScrollReveal immediate delay={0.18} yOffset={12}>
             <div className="bg-[#E5E7F0] rounded-2xl border border-[#BAC6EA] shadow-md overflow-hidden flex flex-col">
               {/* Sidebar Header */}
               <div className="bg-gradient-to-l from-[#0B1E49] to-[#1546C2] text-white px-5 py-6 space-y-1.5">
                 <p className="text-xs font-bold text-[#F5B841]">
-                  {isOngoing
-                    ? 'حالة الدفعة الحالية'
+                  {course.statusType === 'completed'
+                    ? 'البرنامج مكتمل'
                     : course.statusType === 'upcoming'
                       ? 'قريباً — جاري التجهيز'
-                      : 'التسجيل المبدئي في البرنامج'}
+                      : course.statusType === 'ongoing'
+                        ? 'جاري التنفيذ — التقديم متاح'
+                        : 'التسجيل المبدئي في البرنامج'}
                 </p>
                 <h2 className="text-base sm:text-lg font-extrabold leading-snug">
-                  {isOngoing
-                    ? 'التسجيل مغلق — الكورس بدأ بالفعل'
+                  {course.statusType === 'completed'
+                    ? 'التسجيل مغلق — تم إتمام الكورس'
                     : course.statusType === 'upcoming'
-                      ? 'سجّل اهتمامك لحين فتح الدفعة'
+                      ? 'التسجيل غير متاح حالياً'
                       : 'قدّم طلب الالتحاق الآن'}
                 </h2>
               </div>
 
               <div className="p-5 sm:p-6 space-y-5 flex-1 flex flex-col justify-between min-h-[540px]">
-                {isOngoing ? (
-                  /* Ongoing Course: Registration disabled, clearly show remaining time/lectures */
+                {!isRegistrationOpen && !isAlreadyEnrolled ? (
+                  /* Completed or Upcoming Course: Registration disabled */
                   <div className="space-y-5 my-auto">
                     <div className="flex items-start gap-3 p-4 rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] text-xs sm:text-sm text-[#0B1E49]">
-                      <Lock
-                        size={18}
-                        className="text-[#1546C2] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
+                      {course.statusType === 'upcoming' ? (
+                        <ShieldAlert
+                          size={18}
+                          className="text-[#92400E] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Lock
+                          size={18}
+                          className="text-[#1546C2] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                      )}
                       <div className="space-y-1">
                         <p className="font-bold">
-                          عذراً، انتهت فترة التسجيل لهذه الدفعة
+                          {course.statusType === 'completed'
+                            ? 'عذراً، هذا البرنامج مكتمل ومغلق للتسجيل'
+                            : 'التسجيل مغلق — قريباً'}
                         </p>
                         <p className="text-[#2D3E6B] leading-relaxed">
-                          انطلقت محاضرات هذا الكورس بالفعل، ولا يمكن التقديم
-                          على الدفعة الجارية حالياً.
+                          {course.statusType === 'completed'
+                            ? 'تم إتمام جميع محاضرات هذه الدفعة، ولا يمكن التقديم على البرامج المكتملة. التقديم متاح فقط للبرامج «متاح للتسجيل» أو «جاري التنفيذ».'
+                            : 'البرنامج قيد التجهيز حالياً؛ سيتم فتح باب التقديم فور إتاحة الدفعة أو بدء التنفيذ.'}
                         </p>
                       </div>
                     </div>
@@ -625,7 +713,7 @@ export function CourseDetailPage({
                     <div className="bg-[#EAEFFB] rounded-xl border border-[#BAC6EA] p-4 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-bold text-[#6C4CE0]">
                         <Hourglass size={16} aria-hidden="true" />
-                        <span>الفترة المتبقية على انتهاء الكورس</span>
+                        <span>حالة البرنامج الحالية</span>
                       </div>
                       <p className="text-sm font-extrabold text-[#0B1E49]">
                         {course.lecturesStatus}
@@ -655,23 +743,23 @@ export function CourseDetailPage({
                     </Button>
                   </div>
                 ) : (
-                  /* Open or Upcoming Course: Full Form + AI Validation + Auto-Save */
+                  /* Open or Ongoing Course (or existing enrollment): Full Form or Enrollment Status */
                   <div className="space-y-4 flex-1 flex flex-col justify-between">
                     <div className="space-y-4">
-                      {course.statusType === 'upcoming' && (
-                        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FEF0C7] border border-[#F5B841] text-xs text-[#0B1E49]">
-                          <ShieldAlert
+                      {course.statusType === 'ongoing' && !isAlreadyEnrolled && (
+                        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] text-xs text-[#0B1E49]">
+                          <PlayCircle
                             size={17}
-                            className="text-[#92400E] shrink-0 mt-0.5"
+                            className="text-[#1546C2] shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
                           <div className="space-y-0.5">
                             <p className="font-bold">
-                              قريباً — جاري التجهيز حالياً
+                              جاري التنفيذ — {course.lecturesStatus}
                             </p>
-                            <p className="text-[#3D2803] leading-relaxed">
-                              أدخل بياناتك الآن وسيتم فحصها وإرسال طلب اهتمامك
-                              فور اعتماد الموعد.
+                            <p className="text-[#2D3E6B] leading-relaxed">
+                              لا يزال بإمكانك التقديم والانضمام للدفعة الحالية بعد
+                              فحص بياناتك وموافقة الإدارة.
                             </p>
                           </div>
                         </div>
@@ -698,14 +786,18 @@ export function CourseDetailPage({
 
                       {isAlreadyEnrolled ? (
                         <motion.div
-                          initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.34, ease: EASE_OUT_SMOOTH }}
                           className="space-y-4 bg-[#EAEFFB] rounded-xl border border-[#A7BDF8] p-4"
                         >
                           <div className="flex items-start gap-3">
                             {justSubmitted ? (
                               <SuccessPulseBadge size="md" />
+                            ) : activeEnrollment.status === 'rejected' ? (
+                              <div className="w-9 h-9 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 flex items-center justify-center shrink-0">
+                                <XCircle size={20} aria-hidden="true" />
+                              </div>
                             ) : (
                               <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center shrink-0">
                                 <CheckCircle2 size={20} aria-hidden="true" />
@@ -716,18 +808,28 @@ export function CourseDetailPage({
                                 variant={
                                   activeEnrollment.status === 'approved'
                                     ? 'emerald'
-                                    : 'amber'
+                                    : activeEnrollment.status === 'rejected'
+                                      ? 'slate'
+                                      : 'amber'
                                 }
-                                className="text-[11px]"
+                                className={
+                                  activeEnrollment.status === 'rejected'
+                                    ? 'text-[11px] !bg-rose-100 !text-rose-900 !border-rose-300'
+                                    : 'text-[11px]'
+                                }
                               >
                                 {activeEnrollment.status === 'approved'
                                   ? 'تم قبول تسجيلك في هذا البرنامج'
-                                  : 'تم إرسال الطلب — قيد مراجعة الإدارة'}
+                                  : activeEnrollment.status === 'rejected'
+                                    ? 'تم رفض طلب التسجيل'
+                                    : 'تم إرسال الطلب — قيد مراجعة الإدارة'}
                               </Chip>
                               <h3 className="text-sm font-extrabold text-[#0B1E49]">
                                 {justSubmitted
                                   ? `تم فحص البيانات وتسجيل طلبك بنجاح، ${activeEnrollment.studentName}`
-                                  : 'أنت مسجّل بالفعل في هذا البرنامج'}
+                                  : activeEnrollment.status === 'rejected'
+                                    ? 'قرار الإدارة بخصوص طلبك'
+                                    : 'أنت مسجّل بالفعل في هذا البرنامج'}
                               </h3>
                             </div>
                           </div>
@@ -765,7 +867,9 @@ export function CourseDetailPage({
                           <p className="text-xs text-[#24345E] leading-relaxed">
                             {activeEnrollment.status === 'approved'
                               ? 'تمت الموافقة على انضمامك؛ يمكنك فتح رابط جروب الواتساب مباشرة من صفحة «تسجيلاتي».'
-                              : 'بياناتك محفوظة في حسابك لتسهيل التسجيل في أي كورس آخر، وطلبك قيد المراجعة من إدارة اللجنة.'}
+                              : activeEnrollment.status === 'rejected'
+                                ? 'نعتذر، لم يتم قبول طلبك في هذه الدفعة. يمكنك متابعة جميع طلباتك من صفحة «تسجيلاتي» أو التسجيل في برامج أخرى.'
+                                : 'بياناتك محفوظة في حسابك لتسهيل التسجيل في أي كورس آخر، وطلبك قيد المراجعة من إدارة اللجنة.'}
                           </p>
 
                           <div className="flex flex-col gap-2">
@@ -812,15 +916,15 @@ export function CourseDetailPage({
 
                           <AnimatePresence>
                             {submitError && (
-                              <motion.div
-                                key="course-submit-error"
-                                role="alert"
-                                initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                                className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 leading-relaxed"
-                              >
+                                <motion.div
+                                  key="course-submit-error"
+                                  role="alert"
+                                  initial={{ opacity: 0, y: -6 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: -4 }}
+                                  transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
+                                  className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 leading-relaxed"
+                                >
                                 {submitError}
                               </motion.div>
                             )}
@@ -1032,7 +1136,7 @@ export function CourseDetailPage({
                                 initial={{ opacity: 0, y: 6 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -4 }}
-                                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                                transition={{ duration: 0.22, ease: EASE_OUT_SMOOTH }}
                                 className="rounded-xl bg-[#DCE5FD] border border-[#A7BDF8] px-3.5 py-3 flex items-center justify-between gap-2.5 text-xs font-bold text-[#0B1E49]"
                               >
                                 <div className="flex items-center gap-2.5">
@@ -1053,10 +1157,10 @@ export function CourseDetailPage({
                               <motion.div
                                 key="ai-rejected-box"
                                 role="alert"
-                                initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                                transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
                                 className="rounded-xl bg-rose-50 border border-rose-300 p-3.5 space-y-2 text-xs text-rose-900"
                               >
                                 <div className="flex items-start gap-2 font-bold">
@@ -1134,6 +1238,7 @@ export function CourseDetailPage({
                 )}
               </div>
             </div>
+            </ScrollReveal>
           </aside>
         </div>
       </div>

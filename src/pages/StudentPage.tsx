@@ -28,8 +28,11 @@ import { useAuth } from '../auth/AuthContext';
 import { getRoleArabicLabel } from '../auth/googleAuth';
 import { CertificatePreviewModal } from '../components/dashboard/CertificatePreviewModal';
 import {
-  EASE_OUT_EXPO,
+  EASE_OUT_SMOOTH,
   PageTransition,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   StaggerGrid,
   StaggerItem,
   SuccessPulseBadge,
@@ -117,7 +120,7 @@ export function StudentPage({
   onNavigateCourses,
   onNavigateCourse,
 }: StudentPageProps) {
-  const { session, updateWhatsappPhone } = useAuth();
+  const { session, authReady, firebaseUid, updateWhatsappPhone } = useAuth();
   const [activeTab, setActiveTab] = useState<'enrollments' | 'certificates'>(
     'enrollments'
   );
@@ -193,7 +196,7 @@ export function StudentPage({
     return () => {
       cancelled = true;
     };
-  }, [enrollments, session?.user?.uid]);
+  }, [enrollments, session?.user?.uid, authReady, firebaseUid]);
 
   if (!session) {
     return null;
@@ -237,53 +240,67 @@ export function StudentPage({
           className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-[#F5B841]/15 blur-3xl animate-trainify-float-reverse"
         />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-4">
-          <nav
-            aria-label="مسار الصفحة"
-            className="flex items-center gap-2 text-xs sm:text-sm text-slate-300"
-          >
-            <a
-              href="/"
-              onClick={onNavigateHome}
-              className="hover:text-[#F5B841] transition-colors"
+        <RevealSequence
+          immediate
+          staggerDelay={0.085}
+          delayChildren={0.03}
+          className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-4"
+        >
+          <RevealItem yOffset={10}>
+            <nav
+              aria-label="مسار الصفحة"
+              className="flex items-center gap-2 text-xs sm:text-sm text-slate-300"
             >
-              الرئيسية
-            </a>
-            <ChevronLeft size={14} aria-hidden="true" />
-            <span className="text-white font-semibold">حسابي وتسجيلاتي</span>
-          </nav>
+              <a
+                href="/"
+                onClick={onNavigateHome}
+                className="hover:text-[#F5B841] transition-colors"
+              >
+                الرئيسية
+              </a>
+              <ChevronLeft size={14} aria-hidden="true" />
+              <span className="text-white font-semibold">حسابي وتسجيلاتي</span>
+            </nav>
+          </RevealItem>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F5B841]">
-                <GraduationCap size={16} aria-hidden="true" />
-                <span>بوابة الطالب — لجنة التدريب والتطوير</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-                حسابي وتسجيلاتي
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
-                تابع حالة قبولك في الكورسات وورش العمل، انضم لجروبات المتابعة فور
-                الموافقة، واحصل على شهاداتك المعتمدة.
-              </p>
+              <RevealItem>
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F5B841] mb-1.5">
+                  <GraduationCap size={16} aria-hidden="true" />
+                  <span>بوابة الطالب — لجنة التدريب والتطوير</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+                  حسابي وتسجيلاتي
+                </h1>
+              </RevealItem>
+              <RevealItem>
+                <p className="text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
+                  تابع حالة قبولك في الكورسات وورش العمل، انضم لجروبات المتابعة فور
+                  الموافقة، واحصل على شهاداتك المعتمدة.
+                </p>
+              </RevealItem>
             </div>
 
-            <Button
-              href="/courses"
-              onClick={onNavigateCourses}
-              variant="outline"
-              size="md"
-              className="!bg-white/10 !text-white !border-white/25 hover:!bg-white/20 self-start sm:self-auto"
-            >
-              <BookOpen size={16} aria-hidden="true" />
-              <span>تصفح الكورسات والورش</span>
-            </Button>
+            <RevealItem className="self-start sm:self-auto">
+              <Button
+                href="/courses"
+                onClick={onNavigateCourses}
+                variant="outline"
+                size="md"
+                className="!bg-white/10 !text-white !border-white/25 hover:!bg-white/20"
+              >
+                <BookOpen size={16} aria-hidden="true" />
+                <span>تصفح الكورسات والورش</span>
+              </Button>
+            </RevealItem>
           </div>
-        </div>
+        </RevealSequence>
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 space-y-7">
         {/* Student Profile Summary Card */}
+        <ScrollReveal immediate delay={0.2} yOffset={12}>
         <section
           aria-label="بيانات الطالب"
           className="bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-sm p-5 sm:p-6"
@@ -417,7 +434,7 @@ export function StudentPage({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                    transition={{ duration: 0.22, ease: EASE_OUT_SMOOTH }}
                     className="mt-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2"
                   >
                     <SuccessPulseBadge size="sm" />
@@ -428,8 +445,10 @@ export function StudentPage({
             </div>
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Tabs Navigation */}
+        <ScrollReveal immediate delay={0.26} yOffset={12}>
         <div
           role="tablist"
           aria-label="أقسام بوابة الطالب"
@@ -449,7 +468,7 @@ export function StudentPage({
             {activeTab === 'enrollments' && (
               <motion.span
                 layoutId="student-portal-tab"
-                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                 className="absolute inset-0 rounded-lg bg-[#0B1E49] shadow-xs"
               />
             )}
@@ -480,7 +499,7 @@ export function StudentPage({
             {activeTab === 'certificates' && (
               <motion.span
                 layoutId="student-portal-tab"
-                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                 className="absolute inset-0 rounded-lg bg-[#0B1E49] shadow-xs"
               />
             )}
@@ -497,6 +516,7 @@ export function StudentPage({
             </span>
           </button>
         </div>
+        </ScrollReveal>
 
         <AnimatePresence mode="wait">
         {/* Tab 1: My Enrollments */}
@@ -527,7 +547,12 @@ export function StudentPage({
                 </Button>
               </div>
             ) : (
-              <StaggerGrid immediate className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <StaggerGrid
+                immediate
+                staggerDelay={0.095}
+                delayChildren={0.06}
+                className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+              >
                 {enrollments.map((enrollment) => {
                   const course = courses.find(
                     (c) => c.id === enrollment.courseId
@@ -541,8 +566,8 @@ export function StudentPage({
                   return (
                     <StaggerItem key={enrollment.id} className="h-full">
                     <motion.article
-                      whileHover={{ y: -4 }}
-                      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                      whileHover={{ y: -3 }}
+                      transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
                       className="h-full bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between"
                     >
                       <div className="p-5 space-y-4">
@@ -746,7 +771,12 @@ export function StudentPage({
                 </div>
               </div>
             ) : (
-              <StaggerGrid immediate className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <StaggerGrid
+                immediate
+                staggerDelay={0.095}
+                delayChildren={0.06}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+              >
                 {ownCertificates.map((cert) => {
                   const course = courses.find((c) => c.id === cert.courseId);
                   const courseTitle = course?.title || cert.courseId;
@@ -754,8 +784,8 @@ export function StudentPage({
                   return (
                     <StaggerItem key={cert.id} className="h-full">
                     <motion.article
-                      whileHover={{ y: -4 }}
-                      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                      whileHover={{ y: -3 }}
+                      transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
                       className="h-full bg-[#EAEFFB] rounded-2xl border border-[#C0CCEE] shadow-xs hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between"
                     >
                       <div className="bg-gradient-to-l from-[#0B1E49] to-[#1546C2] px-5 py-4 text-white flex items-center justify-between gap-2">

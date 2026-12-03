@@ -23,8 +23,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
 import {
   AnimatedNumber,
-  EASE_OUT_EXPO,
-  SPRING_GENTLE,
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   StaggerGrid,
   StaggerItem,
 } from '../components/ui/MotionPrimitives';
@@ -226,8 +228,13 @@ export function DashboardTeamPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <RevealSequence
+        immediate
+        staggerDelay={0.09}
+        delayChildren={0.02}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <RevealItem>
           <h2 className="text-xl font-extrabold text-[#14213D]">
             فريق اللجنة والأدوار
           </h2>
@@ -235,29 +242,32 @@ export function DashboardTeamPage({
             إدارة أعضاء لجنة التدريب والتطوير، وتحديد أدوارهم وبريدهم لتسجيل
             الدخول وإسناد الكورسات دون تعديل الكود.
           </p>
-        </div>
+        </RevealItem>
 
-        <Button
-          type="button"
-          variant="primary"
-          size="md"
-          onClick={openAddModal}
-        >
-          <Plus size={16} aria-hidden="true" />
-          <span>إضافة عضو جديد</span>
-        </Button>
-      </div>
+        <RevealItem>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={openAddModal}
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>إضافة عضو جديد</span>
+          </Button>
+        </RevealItem>
+      </RevealSequence>
 
       {/* Role Summary Strip */}
       <StaggerGrid
         immediate
-        staggerDelay={0.055}
+        staggerDelay={0.095}
+        delayChildren={0.08}
         className="grid grid-cols-2 lg:grid-cols-4 gap-4"
       >
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <p className="text-xs font-semibold text-slate-500">الأعضاء النشطون</p>
@@ -268,8 +278,8 @@ export function DashboardTeamPage({
         </StaggerItem>
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <p className="text-xs font-semibold text-slate-500">الإدارة العليا</p>
@@ -280,8 +290,8 @@ export function DashboardTeamPage({
         </StaggerItem>
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <p className="text-xs font-semibold text-slate-500">المحاضرون</p>
@@ -292,8 +302,8 @@ export function DashboardTeamPage({
         </StaggerItem>
         <StaggerItem>
           <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
           >
             <p className="text-xs font-semibold text-slate-500">
@@ -307,6 +317,7 @@ export function DashboardTeamPage({
       </StaggerGrid>
 
       {/* Filter Bar */}
+      <ScrollReveal immediate delay={0.2} yOffset={12}>
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="inline-flex flex-wrap rounded-xl bg-slate-100 p-1">
           {(
@@ -333,7 +344,7 @@ export function DashboardTeamPage({
                 {active && (
                   <motion.span
                     layoutId="team-role-tab"
-                    transition={SPRING_GENTLE}
+                    transition={{ duration: 0.26, ease: EASE_OUT_SMOOTH }}
                     className="absolute inset-0 rounded-lg bg-white shadow-2xs"
                     aria-hidden="true"
                   />
@@ -359,8 +370,10 @@ export function DashboardTeamPage({
           />
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Team Table */}
+      <ScrollReveal immediate delay={0.28} yOffset={12}>
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">
@@ -471,6 +484,7 @@ export function DashboardTeamPage({
           </div>
         )}
       </div>
+      </ScrollReveal>
 
       {/* Add / Edit Member Slide-over Modal */}
       <AnimatePresence>
@@ -497,7 +511,7 @@ export function DashboardTeamPage({
               initial={{ x: -460 }}
               animate={{ x: 0 }}
               exit={{ x: -460 }}
-              transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+              transition={{ duration: 0.3, ease: EASE_OUT_SMOOTH }}
               className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
             >
             <div className="px-6 py-4 bg-[#14213D] text-white flex items-center justify-between gap-4 shrink-0">

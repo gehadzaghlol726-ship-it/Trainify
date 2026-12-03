@@ -4,7 +4,13 @@ import { ArrowDownLeft, BookOpen, Cpu, ShieldCheck } from 'lucide-react';
 import { HERO_BANNER_IMAGE } from '../data/courses';
 import { Button } from './ui/Button';
 import { SearchInput } from './ui/SearchInput';
-import { EASE_OUT_EXPO } from './ui/MotionPrimitives';
+import {
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  StaggerGrid,
+  StaggerItem,
+} from './ui/MotionPrimitives';
 
 interface HeroSectionProps {
   searchQuery: string;
@@ -63,86 +69,92 @@ export function HeroSection({
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Primary Value Proposition & Search Controls */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
+          <RevealSequence
+            immediate
+            staggerDelay={0.095}
+            delayChildren={0.04}
             className="lg:col-span-7 space-y-6"
           >
-            <p className="text-sm font-bold text-[#1546C2] tracking-normal">
-              لجنة التدريب والتطوير <span className="text-[#F5B841] mx-1">•</span> منصة{' '}
-              <span className="text-[#6C4CE0] font-extrabold">Trainify</span>
-            </p>
+            <RevealItem className="space-y-4">
+              <p className="text-sm font-bold text-[#1546C2] tracking-normal">
+                لجنة التدريب والتطوير <span className="text-[#F5B841] mx-1">•</span> منصة{' '}
+                <span className="text-[#6C4CE0] font-extrabold">Trainify</span>
+              </p>
 
-            <h1
-              className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#0B1E49] leading-[1.25] max-w-2xl"
-              style={{ textWrap: 'balance' }}
-            >
-              رحلتك التدريبية في مكان واحد
-              <span className="block mt-2 text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#1546C2]">
-                تعلّم <span className="text-[#F5B841] mx-1">•</span> تطوّر{' '}
-                <span className="text-[#F5B841] mx-1">•</span> أنجز
-              </span>
-            </h1>
+              <h1
+                className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#0B1E49] leading-[1.25] max-w-2xl"
+                style={{ textWrap: 'balance' }}
+              >
+                رحلتك التدريبية في مكان واحد
+                <span className="block mt-2 text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#1546C2]">
+                  تعلّم <span className="text-[#F5B841] mx-1">•</span> تطوّر{' '}
+                  <span className="text-[#F5B841] mx-1">•</span> أنجز
+                </span>
+              </h1>
+            </RevealItem>
 
-            <p className="text-base sm:text-lg text-[#24345E] leading-relaxed max-w-xl">
-              تصفّح أحدث الكورسات الهندسية والتقنية وورش العمل العملية المقدمة
-              من نخبة المحاضرين، وتابع مواعيد الدفعات الحالية والبرامج المتاحة
-              للتسجيل بكل وضوح وسهولة.
-            </p>
+            <RevealItem>
+              <p className="text-base sm:text-lg text-[#24345E] leading-relaxed max-w-xl">
+                تصفّح أحدث الكورسات الهندسية والتقنية وورش العمل العملية المقدمة
+                من نخبة المحاضرين، وتابع مواعيد الدفعات الحالية والبرامج المتاحة
+                للتسجيل بكل وضوح وسهولة.
+              </p>
+            </RevealItem>
 
             {/* Search & Primary CTA Bar */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                onSearchSubmit();
-              }}
-              className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-2xl"
-            >
-              <div className="flex-1">
-                <SearchInput
-                  value={searchQuery}
-                  onChange={onSearchChange}
-                  onSubmit={onSearchSubmit}
-                  size="lg"
-                  placeholder="ابحث عن كورس، ورشة عمل، أو اسم المحاضر..."
-                />
-              </div>
-
-              <Button
-                href="/courses"
-                onClick={onExploreClick}
-                variant="primary"
-                size="lg"
-                className="group sm:w-auto w-full shadow-sm"
+            <RevealItem>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onSearchSubmit();
+                }}
+                className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-2xl"
               >
-                <span>ابدأ الاستكشاف</span>
-                <ArrowDownLeft
-                  size={18}
-                  className="transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:translate-y-0.5"
-                  aria-hidden="true"
-                />
-              </Button>
-            </form>
-          </motion.div>
+                <div className="flex-1">
+                  <SearchInput
+                    value={searchQuery}
+                    onChange={onSearchChange}
+                    onSubmit={onSearchSubmit}
+                    size="lg"
+                    placeholder="ابحث عن كورس، ورشة عمل، أو اسم المحاضر..."
+                  />
+                </div>
+
+                <Button
+                  href="/courses"
+                  onClick={onExploreClick}
+                  variant="primary"
+                  size="lg"
+                  className="group sm:w-auto w-full shadow-sm"
+                >
+                  <span>ابدأ الاستكشاف</span>
+                  <ArrowDownLeft
+                    size={18}
+                    className="transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                </Button>
+              </form>
+            </RevealItem>
+          </RevealSequence>
 
           {/* Compact & Taller Hero Visual Card */}
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.45, delay: 0.08, ease: EASE_OUT_EXPO }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, delay: 0.28, ease: EASE_OUT_SMOOTH }}
             className="lg:col-span-5"
           >
             <div className="relative max-w-md mx-auto lg:mr-auto lg:ml-0 rounded-2xl bg-[#E5E7F0] border border-[#BDC6E0] shadow-md overflow-hidden transition-shadow duration-300 hover:shadow-lg">
               {/* Top Generated Architectural Banner */}
-              <div className="relative h-52 sm:h-56 bg-gradient-to-bl from-[#0B1E49] via-[#1546C2] to-[#6C4CE0] overflow-hidden group">
+              <div className="relative h-52 sm:h-56 bg-gradient-to-bl from-[#0B1E49] via-[#1546C2] to-[#6C4CE0] overflow-hidden">
                 {!heroImgFailed && (
                   <img
                     src={HERO_BANNER_IMAGE}
                     alt="منصة Trainify للتدريب والتطوير الهندسي والتقني"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    className="w-full h-full object-cover"
                   />
                 )}
                 <div
@@ -163,9 +175,14 @@ export function HeroSection({
               </div>
 
               {/* Taller 3 Track Highlights on Slightly Darkened Off-White (#E5E7F0) */}
-              <div className="p-5 sm:p-6 divide-y divide-[#CBD1E4] bg-[#E5E7F0]">
-                <div className="group/item py-3.5 first:pt-0 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#D5DFFB] border border-[#B0C4F6] text-[#1546C2] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/item:scale-105 group-hover/item:-rotate-3">
+              <StaggerGrid
+                immediate
+                staggerDelay={0.09}
+                delayChildren={0.34}
+                className="p-5 sm:p-6 divide-y divide-[#CBD1E4] bg-[#E5E7F0]"
+              >
+                <StaggerItem className="py-3.5 first:pt-0 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#D5DFFB] border border-[#B0C4F6] text-[#1546C2] flex items-center justify-center shrink-0">
                     <BookOpen size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -177,10 +194,10 @@ export function HeroSection({
                       الرقمية ICDL.
                     </p>
                   </div>
-                </div>
+                </StaggerItem>
 
-                <div className="group/item py-3.5 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#E4DCFC] border border-[#C6B4F8] text-[#6C4CE0] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/item:scale-105 group-hover/item:rotate-3">
+                <StaggerItem className="py-3.5 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#E4DCFC] border border-[#C6B4F8] text-[#6C4CE0] flex items-center justify-center shrink-0">
                     <Cpu size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -192,10 +209,10 @@ export function HeroSection({
                       وميكانيكا السيارات.
                     </p>
                   </div>
-                </div>
+                </StaggerItem>
 
-                <div className="group/item py-3.5 last:pb-0 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#FBE9BF] border border-[#F0C86E] text-[#92400E] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/item:scale-105 group-hover/item:-rotate-3">
+                <StaggerItem className="py-3.5 last:pb-0 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#FBE9BF] border border-[#F0C86E] text-[#92400E] flex items-center justify-center shrink-0">
                     <ShieldCheck size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -207,8 +224,8 @@ export function HeroSection({
                       والمعامل.
                     </p>
                   </div>
-                </div>
-              </div>
+                </StaggerItem>
+              </StaggerGrid>
             </div>
           </motion.div>
         </div>

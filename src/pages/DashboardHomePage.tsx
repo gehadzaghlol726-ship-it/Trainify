@@ -17,7 +17,10 @@ import { Course } from '../types/course';
 import { CourseRecord } from '../types/database';
 import {
   AnimatedNumber,
-  EASE_OUT_EXPO,
+  EASE_OUT_SMOOTH,
+  RevealItem,
+  RevealSequence,
+  ScrollReveal,
   StaggerGrid,
   StaggerItem,
 } from '../components/ui/MotionPrimitives';
@@ -149,23 +152,24 @@ export function DashboardHomePage({
   return (
     <div className="space-y-6">
       {/* Calm Greeting Header */}
-      <div className="flex items-center justify-between gap-4">
+      <ScrollReveal immediate yOffset={12} className="flex items-center justify-between gap-4">
         <h1 className="text-xl sm:text-2xl font-extrabold text-[#14213D]">
           أهلاً بك، {displayUserName}
         </h1>
-      </div>
+      </ScrollReveal>
 
       {/* 4 Clean KPI Cards */}
       <section aria-label="المؤشرات الرئيسية">
         <StaggerGrid
           immediate
-          staggerDelay={0.055}
+          staggerDelay={0.095}
+          delayChildren={0.08}
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
         >
           <StaggerItem>
             <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
               className="group bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
             >
               <div>
@@ -178,7 +182,7 @@ export function DashboardHomePage({
                   <AnimatedNumber value={metrics.totalPrograms} />
                 </p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+              <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
                 <BookOpen size={18} aria-hidden="true" />
               </div>
             </motion.div>
@@ -186,8 +190,8 @@ export function DashboardHomePage({
 
           <StaggerItem>
             <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
               className="group bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
             >
               <div>
@@ -200,7 +204,7 @@ export function DashboardHomePage({
                   />
                 </p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+              <div className="w-10 h-10 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0">
                 <UserCheck size={18} aria-hidden="true" />
               </div>
             </motion.div>
@@ -208,8 +212,8 @@ export function DashboardHomePage({
 
           <StaggerItem>
             <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
               className="group bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
             >
               <div>
@@ -224,7 +228,7 @@ export function DashboardHomePage({
                   </span>
                 </p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[#14213D] text-[#F59E0B] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+              <div className="w-10 h-10 rounded-xl bg-[#14213D] text-[#F59E0B] flex items-center justify-center shrink-0">
                 <PlayCircle size={18} aria-hidden="true" />
               </div>
             </motion.div>
@@ -232,8 +236,8 @@ export function DashboardHomePage({
 
           <StaggerItem>
             <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
               className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-slate-300/80 transition-shadow h-full"
             >
               <div>
@@ -269,7 +273,7 @@ export function DashboardHomePage({
                     strokeDasharray={circleCircumference}
                     initial={{ strokeDashoffset: circleCircumference }}
                     animate={{ strokeDashoffset: circleOffset }}
-                    transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
+                    transition={{ duration: 0.85, ease: EASE_OUT_SMOOTH }}
                   />
                 </svg>
               </div>
@@ -279,22 +283,32 @@ export function DashboardHomePage({
       </section>
 
       {/* Compact Our Steps Workflow Strip */}
+      <ScrollReveal immediate delay={0.18} yOffset={12}>
       <section
         aria-label="خطوات العمل"
         className="bg-white rounded-xl border border-slate-200 p-5 space-y-4"
       >
-        <h2 className="text-sm font-extrabold text-[#14213D]">
-          سير العمل داخل اللجنة
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <RevealSequence immediate staggerDelay={0.08} delayChildren={0.2}>
+          <RevealItem>
+            <h2 className="text-sm font-extrabold text-[#14213D]">
+              سير العمل داخل اللجنة
+            </h2>
+          </RevealItem>
+        </RevealSequence>
+        <StaggerGrid
+          immediate
+          staggerDelay={0.08}
+          delayChildren={0.26}
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"
+        >
           {WORKFLOW_STEPS.map((step) => {
             const canClick = canAccessDashboardSection(
               effectiveRole,
               step.targetSection
             );
             return (
+              <StaggerItem key={step.number}>
               <button
-                key={step.number}
                 type="button"
                 disabled={!canClick}
                 onClick={() => {
@@ -302,9 +316,9 @@ export function DashboardHomePage({
                     onNavigateSection(step.targetSection, step.targetPath);
                   }
                 }}
-                className={`text-right px-3.5 py-3 rounded-lg border transition-all duration-200 flex items-center justify-between gap-2 ${
+                className={`w-full text-right px-3.5 py-3 rounded-lg border transition-all duration-200 flex items-center justify-between gap-2 ${
                   canClick
-                    ? 'bg-slate-50/70 border-slate-200 hover:bg-blue-50/60 hover:border-[#2563EB]/50 hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0 active:scale-[0.98] cursor-pointer'
+                    ? 'bg-slate-50/70 border-slate-200 hover:bg-blue-50/60 hover:border-[#2563EB]/50 hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0 cursor-pointer'
                     : 'bg-slate-50/40 border-slate-100 opacity-60 cursor-default'
                 }`}
               >
@@ -315,39 +329,54 @@ export function DashboardHomePage({
                   {step.number}
                 </span>
               </button>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
       </section>
+      </ScrollReveal>
 
       {/* Minimal Active Programs Overview List (no duplicate heavy table) */}
+      <ScrollReveal yOffset={12} delay={0.06}>
       <section
         aria-label="ملخص البرامج الحالية"
         className="bg-white rounded-xl border border-slate-200 overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-extrabold text-[#14213D]">
-            البرامج الحالية
-          </h2>
+        <RevealSequence
+          staggerDelay={0.08}
+          delayChildren={0.04}
+          className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3"
+        >
+          <RevealItem>
+            <h2 className="text-sm font-extrabold text-[#14213D]">
+              البرامج الحالية
+            </h2>
+          </RevealItem>
           {canAccessDashboardSection(effectiveRole, 'courses') && (
-            <button
-              type="button"
-              onClick={() =>
-                onNavigateSection('courses', '/dashboard/courses')
-              }
-              className="group inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
-            >
-              <span>إدارة الكورسات</span>
-              <ArrowLeft
-                size={13}
-                aria-hidden="true"
-                className="transition-transform duration-200 group-hover:-translate-x-1"
-              />
-            </button>
+            <RevealItem>
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateSection('courses', '/dashboard/courses')
+                }
+                className="group inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
+              >
+                <span>إدارة الكورسات</span>
+                <ArrowLeft
+                  size={13}
+                  aria-hidden="true"
+                  className="transition-transform duration-200 group-hover:-translate-x-1"
+                />
+              </button>
+            </RevealItem>
           )}
-        </div>
+        </RevealSequence>
 
-        <div className="divide-y divide-slate-100">
+        <StaggerGrid
+          staggerDelay={0.085}
+          delayChildren={0.08}
+          className="divide-y divide-slate-100"
+        >
           {roleScopedCourses.map((course) => {
             const stats = getCourseLectureStats(course);
             const pct =
@@ -355,8 +384,8 @@ export function DashboardHomePage({
                 ? Math.round((stats.completed / stats.total) * 100)
                 : 0;
             return (
+              <StaggerItem key={course.id}>
               <div
-                key={course.id}
                 className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors"
               >
                 <div className="min-w-0">
@@ -373,7 +402,7 @@ export function DashboardHomePage({
                     <motion.div
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: pct / 100 }}
-                      transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+                      transition={{ duration: 0.7, ease: EASE_OUT_SMOOTH }}
                       className="h-full w-full origin-right bg-[#2563EB] rounded-full"
                     />
                   </div>
@@ -382,10 +411,12 @@ export function DashboardHomePage({
                   </span>
                 </div>
               </div>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
       </section>
+      </ScrollReveal>
     </div>
   );
 }

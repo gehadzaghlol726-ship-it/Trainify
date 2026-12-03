@@ -47,7 +47,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const baseClasses =
-    'inline-flex items-center justify-center font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] focus:outline-none disabled:opacity-50 disabled:pointer-events-none';
+    'inline-flex items-center justify-center font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 focus:outline-none disabled:opacity-50 disabled:pointer-events-none';
 
   const combined = `${baseClasses} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
 

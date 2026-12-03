@@ -5,7 +5,7 @@ import { getDefaultRouteForRole, getRoleArabicLabel } from '../auth/googleAuth';
 import { UserProfile, UserRole } from '../types/database';
 import { BrandLogo } from './BrandLogo';
 import { Chip, ChipVariant } from './ui/Chip';
-import { EASE_OUT_EXPO } from './ui/MotionPrimitives';
+import { EASE_OUT_SMOOTH } from './ui/MotionPrimitives';
 
 interface HeaderProps {
   activePage: 'home' | 'courses' | 'course-detail' | 'login' | 'student' | 'dashboard';
@@ -145,7 +145,7 @@ export function Header({
             {isHomeActive && (
               <motion.span
                 layoutId="header-active-nav"
-                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                transition={{ duration: 0.28, ease: EASE_OUT_SMOOTH }}
                 className="absolute bottom-0 right-0 left-0 h-0.5 rounded-full bg-[#F5B841]"
               />
             )}
@@ -163,7 +163,7 @@ export function Header({
             {isCoursesActive && (
               <motion.span
                 layoutId="header-active-nav"
-                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                transition={{ duration: 0.28, ease: EASE_OUT_SMOOTH }}
                 className="absolute bottom-0 right-0 left-0 h-0.5 rounded-full bg-[#F5B841]"
               />
             )}
@@ -183,7 +183,7 @@ export function Header({
               {activePage === 'student' && roleDestination === '/student' && (
                 <motion.span
                   layoutId="header-active-nav"
-                  transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                  transition={{ duration: 0.28, ease: EASE_OUT_SMOOTH }}
                   className="absolute bottom-0 right-0 left-0 h-0.5 rounded-full bg-[#F5B841]"
                 />
               )}
@@ -198,7 +198,7 @@ export function Header({
               <a
                 href="/login"
                 onClick={onLoginClick}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] shadow-xs transition-all duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               >
                 <LogIn size={16} aria-hidden="true" />
                 <span>تسجيل الدخول</span>
@@ -260,7 +260,7 @@ export function Header({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.24, ease: EASE_OUT_SMOOTH }}
             className="relative z-10 md:hidden border-t border-white/10 bg-[#0B1E49] px-4 py-4 space-y-3 shadow-lg"
           >
             <nav aria-label="قائمة الجوال" className="flex flex-col gap-1">
@@ -315,7 +315,7 @@ export function Header({
                     setMobileMenuOpen(false);
                     onLoginClick(e);
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] active:scale-[0.98] transition-all"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-sm font-bold rounded-lg bg-[#F5B841] text-[#0B1E49] hover:bg-[#F7C660] transition-colors"
                 >
                   <LogIn size={16} aria-hidden="true" />
                   <span>تسجيل الدخول</span>

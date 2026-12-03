@@ -23,7 +23,7 @@ import {
 } from '../../types/course';
 import { CommitteeMemberRecord, CourseRecord } from '../../types/database';
 import { Button } from '../ui/Button';
-import { EASE_OUT_EXPO } from '../ui/MotionPrimitives';
+import { EASE_OUT_SMOOTH } from '../ui/MotionPrimitives';
 
 interface CourseFormModalProps {
   isOpen: boolean;
@@ -283,10 +283,10 @@ export function CourseFormModal({
 
           {/* Slide-over Drawer Panel */}
           <motion.div
-            initial={{ x: -460, opacity: 0.9 }}
+            initial={{ x: -460, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -460, opacity: 0.9 }}
-            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+            exit={{ x: -460, opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT_SMOOTH }}
             className="relative z-10 w-full max-w-2xl bg-white h-full shadow-2xl border-r border-slate-200 flex flex-col"
           >
         {/* Drawer Header */}
